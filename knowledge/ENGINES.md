@@ -70,6 +70,12 @@ the same headings and fill it as research lands. Never quote game text here.
   name + Squirrel object). Reader: `Full Metal Daemon Muramasa/scripts/lib/closure.mjs`.
 - STRONG route: stock Squirrel 2.2.4 (zlib-style licence) + that one opcode, in WASM + our own built-ins host
   (Saya-style, not a converter). The "3D" Tsurugi viewer is 46 pre-rendered movies, not meshes.
+- PROVEN (headless boot, E3): `media/script/main.nut`'s top level is the frame loop; the exe runs it as a thread,
+  one wakeup per frame. The title menu is `system/sys_titlelogo.nut` `main` -> `WaitSelect`. Natives are C++
+  functions bound by typed thunks (`mov edx, <fn>; push <name>; call <register helper>`); create/load natives
+  return int (< 0 = failure); vector getters leave results in root `SQMATH_RET_1..3`. `RandomI(a, b)` is Mware
+  `CRandom::GetInt`, inclusive [a, b]. Screen 1024x576 from system.npk `setting.ini` (exe 1280x720 = ini
+  defaults only); saves under `%APPDATA%/Nitroplus/Muramasa/1.00`. Models: `engine/sqhost/natives.sq`.
 - Not this engine: the 2009 Japanese Muramasa is N2System (NPA/NSS, like Saya). conscripter-convert's English
   build needs that Japanese install; it is a useful behaviour reference for Diesel details.
 - Details: `Full Metal Daemon Muramasa/docs/DECISIONS.md`.
