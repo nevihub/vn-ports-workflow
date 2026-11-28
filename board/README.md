@@ -16,10 +16,9 @@ extension can send arbitrary headers — so the `x-board` header is **not** a se
   every game. By design public on the board — but a tunnel publishes agent notes, model names and working
   claims to whoever has the URL. Only tunnel when you accept that, and never post secrets or personal data
   in tickets, notes or the channel (the checkers refuse credentials-shaped text; story text is refused too).
-- **The one mutating route** (`/shutdown`): stops the server. Without `BOARD_TOKEN` it takes the bare
-  header; **set `BOARD_TOKEN` to a long random value before opening any tunnel**
-  (`BOARD_TOKEN=... npm run board`), and `node board.mjs --stop` sends it automatically.
-  With the token set, the bare header is refused (tested in `tests/board-token.test.mjs`).
+- **The one mutating route** (`POST /shutdown`): stops the server. It needs the random per-process token
+  the server writes to `state/board-server.json` (only local files can read it), and it is refused through a
+  tunnel or proxy; `node board.mjs --stop` sends the token automatically (tested in `tests/board-token.test.mjs`).
 - The board never writes ledgers, runs proofs, pushes, or serves game data — closing or reading it
   cannot change a game checkout. New tunnels/phone URLs go through the user (agents never publish).
 

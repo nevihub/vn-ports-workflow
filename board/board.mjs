@@ -8,37 +8,60 @@
 //   node board.mjs --serve            run the server in the foreground (debugging; the default spawns this detached)
 //   node board.mjs --no-open          do not open a browser
 //
-// The server is read-only except /shutdown: without BOARD_TOKEN that route needs the x-board header
-// (a random web page cannot stop it); with BOARD_TOKEN set it needs the token header instead, so set the
-// token whenever a tunnel exposes the board beyond this machine. It never serves game data: it reads each project's
+// The server is read-only: it serves /, /projects.json, /data.json?p=<id>, /health and POST /shutdown (that one only with
+// the per-process token in state/board-server.json, and never through the phone tunnel or any proxy). No CORS headers. It never serves game data: it reads each project's
 // docs/BACKLOG.md and HANDOFF.md/STATUS.md, plus every other checkout's ledger (git worktrees, read-only), so in-flight
 // claims in other copies are visible. Port 5461 first: the phone tunnel (board.example.com) points there.
 // State: state/board-server.json (ignored). Page: board-page.html. Ledger maths: lib/ledger.mjs.
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
+import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { claimWorktree, history, lastNoteAt, summarise } from './lib/ledger.mjs'
-import { summarizeMaintainer } from './lib/maintainer.mjs'
+import { claimWorktree, history, summarise } from './lib/ledger.mjs'
+import { leaseHours, staleClaim } from './lib/lease.mjs'
+import { needsPremise, parsePremise } from './lib/premise.mjs'
+import { refreshGitStatus, summarizeMaintainer } from './lib/maintainer.mjs'
+import { refreshWorktrees } from './lib/worktrees.mjs'
+import { oracleFindingsAsync } from './lib/oracles.mjs'
 import { read as readChannel } from './lib/channel.mjs'
 import { recentLessons } from './lib/knowledge.mjs'
 import { loadProjects } from './lib/projects.mjs'
 import { cachedPage } from './lib/page-cache.mjs'
-import { completeAudit, loadProjectState, projectGoal } from './lib/project-state.mjs'
+import { completeAudit, loadProjectState, projectGoal, waitStates } from './lib/project-state.mjs'
 
 const SELF = fileURLToPath(import.meta.url)
 const HERE = dirname(SELF)
 const PAGE_PATH = join(HERE, 'board-page.html')
 const APP = 'vn-ports-board'
 const PORTS = [5461, 5462, 5463, 5464, 5465, 5466, 5467, 5468]
-const STALE_HOURS = 2
+// Waiting claimed cards leave "in progress": waits on the user count as "for you", waits on tickets as "waiting".
+const waitSummary = (s, waits) => {
+  const user = [...waits.values()].filter(w => w.user).length
+  const waiting = waits.size - user
+  return { ...s, claimed: s.claimed - waits.size, user: s.user + user, waiting }
+}
 const outDir = join(HERE, 'state')
 const statePath = join(outDir, 'board-server.json')
 const oncePath = join(outDir, 'board.html')
 const args = process.argv.slice(2)
 const argValue = name => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] ?? null : null }
 const sleep = ms => new Promise(r => setTimeout(r, ms))
+// Display caches, switched on only inside the running board server (serve()). The CLI, --once and every judge
+// (issue done, audit, oracle-lock) never use them: they hash the checkers and read the ledgers fresh.
+let serverCaches = false
+const oracleCache = new Map()
+const memos = new Map()
+const memo = (key, ms, fn) => {
+  if (!serverCaches) return fn()
+  const now = Date.now()
+  const hit = memos.get(key)
+  if (hit && now - hit.at < ms) return hit.value
+  const value = fn()
+  memos.set(key, { at: now, value })
+  return value
+}
 // The server restarts itself when its code changes (board.mjs or anything in lib/).
 const codeMtime = () => Math.max(statSync(SELF).mtimeMs, ...readdirSync(join(HERE, 'lib')).map(f => statSync(join(HERE, 'lib', f)).mtimeMs))
 
@@ -51,22 +74,15 @@ const readText = p => { try { return readFileSync(p, 'utf8') } catch { return nu
 
 export { loadProjects }
 
-// Mutating surface: only /shutdown changes server state, and only with proof it is us.
-// Without BOARD_TOKEN (plain local use) it needs the x-board header, which a random web page
-// cannot forge into a POST... actually any local page or extension CAN send that header, and a
-// tunnel turns local into remote. So: set BOARD_TOKEN whenever the board is reachable beyond this
-// machine (phone tunnel); then /shutdown needs the token and the header alone is refused.
-export function shutdownHeaders () {
-  const headers = { 'x-board': 'yes' }
-  if (process.env.BOARD_TOKEN) headers['x-board-token'] = process.env.BOARD_TOKEN
-  return headers
-}
-
-// Separated for tests: the read-only routes never check this.
-export function shutdownAllowed (req) {
-  const token = process.env.BOARD_TOKEN
-  if (token) return req.headers['x-board-token'] === token
-  return req.headers['x-board'] === 'yes'
+// The only mutating route is POST /shutdown. It needs the random per-process token the server writes to
+// state/board-server.json (only local files can read it) and is refused through the phone tunnel or any proxy,
+// which add one of these headers. Separated for tests: the read-only routes never check this.
+const PROXY_HEADERS = ['cf-connecting-ip', 'x-forwarded-for', 'forwarded', 'x-real-ip']
+export function shutdownAllowed (req, token) {
+  if (req.method !== 'POST' || !token) return false
+  if (PROXY_HEADERS.some(h => req.headers[h] !== undefined)) return false
+  const a = Buffer.from(String(req.headers['x-board-token'] ?? '')), b = Buffer.from(String(token))
+  return a.length === b.length && timingSafeEqual(a, b)
 }
 
 const grabFrom = (root, spec, key) => {
@@ -78,7 +94,7 @@ const grabFrom = (root, spec, key) => {
 // Everything the page needs for one project, as plain JSON.
 export function collect (project, { now = Date.now() } = {}) {
   const base = { type: 'data', id: project.id, name: project.name, full: project.full ?? null, rootPath: project.root,
-    lanes: project.lanes ?? {}, prompt: project.prompt ?? null, models: project.models ?? {}, generatedAt: new Date(now).toISOString(),
+    lanes: project.lanes ?? {}, prompt: project.prompt ?? null, generatedAt: new Date(now).toISOString(),
     localPlay: project.localPlay ?? null }
   const live = project.live && project.root ? grabFrom(project.root, project.live, 'regex') : null
   const state = loadProjectState(project, { now, boardStatusCache: true })
@@ -110,12 +126,8 @@ export function collect (project, { now = Date.now() } = {}) {
       const ms = commitAt(commit)
       if (ms) { at = ms; time = hhmm(ms) }
     }
-    let staleHours = null
-    if (state === 'claimed') {
-      const progAt = Date.parse(pick('progressAt') ?? '')
-      const last = Math.max(at ?? 0, lastNoteAt(it.notes) ?? 0, Number.isFinite(progAt) ? progAt : 0)
-      if (last && now - last > STALE_HOURS * 3600_000) staleHours = Math.floor((now - last) / 3600_000)
-    }
+    const stale = state === 'claimed' ? staleClaim({ state, date, time: pick('time'), progressAt: pick('progressAt'), aliveAt: pick('aliveAt'), notes: it.notes }, { now, hours: leaseHours(project) }) : null
+    const staleHours = stale?.quietHours ?? null
     const body = raw ? raw.slice(1).filter(l => l.trim() && !/^\**([A-Za-z]+)\**:/.test(l) && !/^\s*-\s+/.test(l)).join(' ') : ''
     return {
       id: it.id, lane: it.lane, title: it.title, plain: it.plain, prio: it.prio, impact: it.impact, worth: it.worth,
@@ -124,9 +136,10 @@ export function collect (project, { now = Date.now() } = {}) {
       note: pick('note'), created: pick('created'), createdBy: pick('createdBy'), model: pick('model'),
       result: pick('result'), before: pick('before'), after: pick('after'), evidence: pick('evidence'), waiver: pick('waiver'),
       unblock: pick('unblock'), related: pick('related') ?? [], topics: pick('topics') ?? [],
-      blockedAt: pick('blockedAt'), reviewed: pick('reviewed'),
+      blockedAt: pick('blockedAt'), reviewed: pick('reviewed'), leaseHours: leaseHours(project),
+      premise: parsePremise(pick('premise')), premiseNeeded: needsPremise(it),
       tickets: it.tickets, weight: it.weight, playableStage: it.playableStage, hasStatus: it.hasStatus, staleHours,
-      needs: it.needs ?? [], agents: it.agents ?? null, proof: it.proof ?? null,
+      needs: pick('needs') ?? [], agents: it.agents ?? null, proof: it.proof ?? null, eta: pick('eta'),
     }
   }
   const items = parsed.map(it => {
@@ -137,7 +150,7 @@ export function collect (project, { now = Date.now() } = {}) {
     out.branch = claim?.branch ?? null
     out.notMerged = Boolean(claim)
     // A worktree's progress/block lines change without touching this ledger; hash them too or the card never redraws.
-    out.v = fnv(raw.join('\n') + (claim ? `|x:${out.state}|${out.owner}|${claim.percent ?? ''}|${claim.progressAt ?? ''}|${claim.blockedAt ?? ''}|${claim.reason ?? ''}` : '') + (out.staleHours ? `|s${out.staleHours}` : ''))
+    out.v = fnv(raw.join('\n') + (claim ? `|x:${out.state}|${out.owner}|${claim.percent ?? ''}|${claim.progressAt ?? ''}|${claim.aliveAt ?? ''}|${claim.premise ?? ''}|${claim.blockedAt ?? ''}|${claim.reason ?? ''}` : '') + (out.staleHours ? `|s${out.staleHours}` : ''))
     return out
   })
   for (const g of ghosts) {
@@ -145,12 +158,25 @@ export function collect (project, { now = Date.now() } = {}) {
     Object.assign(out, { worktree: g.worktree, branch: g.branch, notMerged: true, ghost: true, v: fnv(`elsewhere|${g.worktree}|${g.raw ?? ''}`) })
     items.push(out)
   }
+  // Claimed cards that wait on another ticket or on the user show as waiting, not working.
+  const waits = waitStates(items)
+  for (const it of items) {
+    const w = waits.get(it.id)
+    if (!w) continue
+    it.waitOn = w.on
+    it.waitUser = w.user
+    it.v = fnv(`${it.v}|w:${w.on}`)
+  }
   const tl = goal.timeline
   const hasTimeline = tl.stages.length > 0
-  const messages = [...readChannel(project.id, { limit: 30 }), ...readChannel('all', { limit: 10 })].sort((a, b) => b.at - a.at).slice(0, 30)
-  const recoveryMessages = [...readChannel(project.id, { limit: 200 }), ...readChannel('all', { limit: 200 })].sort((a, b) => b.at - a.at)
+  // read() returns oldest first and keeps the newest `limit`, so the short lists are the tails of the long ones.
+  const projectMsgs = readChannel(project.id, { limit: 200 })
+  const allMsgs = readChannel('all', { limit: 200 })
+  const messages = [...projectMsgs.slice(-30), ...allMsgs.slice(-10)].sort((a, b) => b.at - a.at).slice(0, 30)
+  const recoveryMessages = [...projectMsgs, ...allMsgs].sort((a, b) => b.at - a.at)
   const auditState = { ...state, effective: items }
-  const { findings: attention, plans: recovery } = completeAudit(auditState, { project, messages: recoveryMessages, lessons: recentLessons(200), now })
+  const { findings: attention, plans: recovery } = completeAudit(auditState, { project, messages: recoveryMessages, lessons: memo('lessons200', 2000, () => recentLessons(200)), now,
+    oracleFindingsOverride: serverCaches ? oracleCache.get(project.id) : undefined })
   const fbProgress = hasTimeline ? null : grabFrom(project.root, project.fallback, 'progress')
   const fbPlayable = grabFrom(project.root, project.fallback, 'playable')
   const playable = tl.playable
@@ -164,7 +190,7 @@ export function collect (project, { now = Date.now() } = {}) {
     overall: hasTimeline ? tl.overall : (fbProgress ? Number(fbProgress) : null),
     overallSource: hasTimeline ? 'timeline' : (fbProgress ? 'handoff' : null),
     playable,
-    summary: summarise(items),
+    summary: waitSummary(summarise(items), waits),
     timeline: hasTimeline ? tl : null,
     history: history(items),
     attention,
@@ -183,10 +209,10 @@ export function allMessages (limit = 15) {
   return [...loadProjects().map(p => p.id), 'all'].flatMap(c => readChannel(c, { limit })).sort((a, b) => b.at - a.at).slice(0, limit)
 }
 
-export function overview (projects) {
+export function overview (projects, collector = collect) {
   return projects.map(p => {
     let d
-    try { d = collect(p) } catch (e) { return { id: p.id, name: p.name, error: String(e) } }
+    try { d = collector(p) } catch (e) { return { id: p.id, name: p.name, error: String(e) } }
     const here = d.timeline?.stages.find(s => s.id === d.timeline.here) ?? null
     return { id: p.id, name: p.name, full: p.full ?? null, found: d.found, hasLedger: d.hasLedger, overall: d.overall,
       overallSource: d.overallSource, playable: d.playable, live: d.live, localPlay: d.localPlay ?? null, summary: d.summary,
@@ -202,7 +228,7 @@ const page = data => {
   const { shell, version } = cachedPage(PAGE_PATH)
   const pv = `<script>window.__PAGE_V__ = "${version}"</script>`
   const tag = data ? `<script>window.__BOARD__ = ${JSON.stringify(data).replace(/</g, '\\u003c')}</script>` : ''
-  return shell.replace('<!-- __PAGE_V__ -->', pv).replace('<!-- __BOARD_DATA__ -->', tag)
+  return shell.replace('<!-- __PAGE_V__ -->', () => pv).replace('<!-- __BOARD_DATA__ -->', () => tag)
 }
 
 async function health (port) {
@@ -227,8 +253,10 @@ async function findServer ({ any = false } = {}) {
   return null
 }
 
-async function stopAt (port) {
-  try { await fetch(`http://127.0.0.1:${port}/shutdown`, { headers: shutdownHeaders() }) } catch {}
+// POST only, with the per-process token the server wrote to state/board-server.json (x-board: yes is for an old board
+// still running from before the token existed).
+async function stopAt (port, token) {
+  try { await fetch(`http://127.0.0.1:${port}/shutdown`, { method: 'POST', headers: { 'x-board': 'yes', ...(token ? { 'x-board-token': token } : {}) } }) } catch {}
   for (let i = 0; i < 30; i++) {
     if (!(await health(port))) return true
     await sleep(100)
@@ -242,7 +270,12 @@ async function stopServer (quiet) {
     if (!quiet) console.log('board: not running')
     return false
   }
-  await stopAt(found.port)
+  const stopped = await stopAt(found.port, found.token)
+  if (!stopped) {
+    // Refused (403: it was started from another checkout, so we lack its token) or still alive: say so, change nothing.
+    console.error(`board: could not stop the board on :${found.port} (pid ${found.pid ?? '?'}); it refused or is still running. It was probably started from another checkout, so its token is not in this state file. Stop it from that checkout (node board.mjs --stop) or end that pid yourself.`)
+    return false
+  }
   try { unlinkSync(statePath) } catch {}
   if (!quiet) console.log(`board: stopped (:${found.port})`)
   return true
@@ -268,6 +301,8 @@ async function openUrl (target) {
 function serve () {
   const startedAt = Date.now()
   const scriptMtime = codeMtime()
+  serverCaches = true
+  const collectCached = p => memo(`collect:${p.id}`, 2000, () => collect(p))
   let currentPort = 0
   const bye = () => {
     try {
@@ -276,37 +311,42 @@ function serve () {
     } catch {}
     process.exit(0)
   }
-  const handler = (req, res) => {
-    const url = new URL(req.url ?? '/', 'http://127.0.0.1')
+  // Shutdown needs a random per-process token (written to state/board-server.json, which only local files can read).
+  const token = randomBytes(24).toString('hex')
+  const handle = (req, res) => {
     const send = (code, type, body) => {
-      res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' })
+      res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' })
       res.end(body)
     }
-    if (req.method === 'OPTIONS') {
-      res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Max-Age': '86400' })
-      return res.end()
-    }
+    let url
+    try { url = new URL(req.url ?? '/', 'http://127.0.0.1') } catch { return send(400, 'text/plain', 'bad request') }
     if (url.pathname === '/health') {
       return send(200, 'application/json', JSON.stringify({ app: APP, pid: process.pid, startedAt, scriptMtime }))
     }
     if (url.pathname === '/shutdown') {
-      if (!shutdownAllowed(req)) return send(403, 'text/plain', 'forbidden')
+      if (req.method !== 'POST') return send(405, 'text/plain', 'POST only')
+      if (!shutdownAllowed(req, token)) return send(403, 'text/plain', 'forbidden')
       send(200, 'application/json', '{"ok":true}')
       return setTimeout(bye, 60)
     }
-    try {
-      if (url.pathname === '/projects.json') {
-        const list = overview(loadProjects())
-        return send(200, 'application/json', JSON.stringify({ type: 'overview', pageVersion: cachedPage(PAGE_PATH).version, projects: list, lessons: recentLessons(30), messages: allMessages() }))
-      }
-      if (url.pathname === '/data.json') {
-        const projects = loadProjects()
-        const p = projects.find(x => x.id === url.searchParams.get('p')) ?? projects[0]
-        return send(200, 'application/json', JSON.stringify(collect(p)))
-      }
-    } catch (e) { return send(500, 'application/json', JSON.stringify({ error: String(e) })) }
+    if (url.pathname === '/projects.json') {
+      const list = overview(loadProjects(), collectCached)
+      return send(200, 'application/json', JSON.stringify({ type: 'overview', pageVersion: cachedPage(PAGE_PATH).version, projects: list, lessons: memo('lessons30', 2000, () => recentLessons(30)), messages: allMessages() }))
+    }
+    if (url.pathname === '/data.json') {
+      const projects = loadProjects()
+      const p = projects.find(x => x.id === url.searchParams.get('p')) ?? projects[0]
+      return send(200, 'application/json', JSON.stringify(collectCached(p)))
+    }
     if (url.pathname === '/' || url.pathname === '/index.html') return send(200, 'text/html; charset=utf-8', page(null))
     send(404, 'text/plain', 'not found')
+  }
+  const handler = (req, res) => {
+    try { handle(req, res) } catch (e) {
+      console.error('board: request failed:', e)
+      if (!res.headersSent) res.writeHead(500, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+      res.end(JSON.stringify({ error: 'internal error' }))
+    }
   }
   const tryListen = i => {
     if (i >= PORTS.length) {
@@ -323,12 +363,24 @@ function serve () {
       currentPort = port
       try {
         mkdirSync(outDir, { recursive: true })
-        writeFileSync(statePath, JSON.stringify({ app: APP, port, pid: process.pid, startedAt, scriptMtime }))
+        writeFileSync(statePath, JSON.stringify({ app: APP, port, pid: process.pid, startedAt, scriptMtime, token }), { mode: 0o600 })
       } catch {}
       console.log(`board server: http://127.0.0.1:${port}${process.env.BOARD_CHILD ? '' : '  (Ctrl-C stops it)'}`)
     })
   }
   process.on('SIGINT', bye)
+  // Keep the git caches (15 s) and the checker-lock display findings warm in the background so requests never run git
+  // or hash the checkers themselves.
+  const warm = async () => {
+    for (const p of loadProjects()) {
+      if (!p.root) continue
+      await Promise.all([refreshWorktrees(p.root), refreshGitStatus(p.root),
+        // A failed read keeps the last good answer; collect() falls back to the synchronous check until the first one lands.
+        oracleFindingsAsync(p).then(f => oracleCache.set(p.id, f))]).catch(() => {})
+    }
+    setTimeout(warm, 10000).unref()
+  }
+  warm()
   tryListen(0)
 }
 
@@ -338,14 +390,17 @@ async function main () {
   const first = await health(PORTS[0])
   if (first && first.app !== APP) {
     console.log(`board: replacing the old ${first.app} on :${PORTS[0]}`)
-    await stopAt(PORTS[0])
+    if (!(await stopAt(PORTS[0]))) {
+      console.error(`board: the old ${first.app} on :${PORTS[0]} would not stop; stop it yourself, then run again`)
+      process.exit(1)
+    }
   }
   const existing = await findServer()
   let port = null
   if (existing && existing.scriptMtime === scriptMtime) port = existing.port
   else if (existing) {
     console.log('board: restarting (the script changed)')
-    await stopServer(true)
+    if (!(await stopServer(true))) process.exit(1)
   }
   if (!port) {
     spawnServer()

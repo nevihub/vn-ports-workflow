@@ -4,14 +4,18 @@
 // where <root> is the checkout you run it in (a worktree writes its own ledger). Run bare for the command list.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { audit } from './lib/audit.mjs'
-import { agentBlock, agentKey, appendNote, byId, canClaim, claimWorktree, daysSince, elsewhereClaims, insertItem, localDate,
+import { agentBlock, agentKey, appendNote, archiveDecisions, archiveNotes, byId, canClaim, claimWorktree, daysSince, elsewhereClaims, insertItem, localDate,
   localDateTime, parse, proofProblem, rankNext, setFields, setNeeds, setPlain, setProgress, setRating, setStatus, summarise, toLF, unmetNeeds } from './lib/backlog.mjs'
 import { fmt as fmtMsg, HEADER as CHANNEL_HEADER, KINDS, post, read as readChannel, setCursor, unread } from './lib/channel.mjs'
-import { appendLesson, recentLessons, storyLike } from './lib/knowledge.mjs'
+import { appendLesson, kbFiles, kbSearch, recentLessons, storyLike, VN_ROOT } from './lib/knowledge.mjs'
 import { recoveryCards } from './lib/recovery.mjs'
 import { release as releaseClaim, tryClaim } from './lib/claim-lock.mjs'
+import { leaseHours, staleClaim } from './lib/lease.mjs'
+import { describe as describeLock } from './lib/lock-queue.mjs'
+import { formatPremise, premiseNotice, premiseRefusal, VERDICTS } from './lib/premise.mjs'
 import { timeline } from './lib/ledger.mjs'
 import { lock as lockOracles } from './lib/oracles.mjs'
 import { loadProjects } from './lib/projects.mjs'
@@ -53,7 +57,7 @@ function findRoot () {
 const root = findRoot()
 const project = (str(flags.project) && projects.find(p => p.id === str(flags.project))) ||
   projects.find(p => p.root && root && norm(p.root) === norm(root)) || null
-const NO_LEDGER = new Set(['help', 'say', 'inbox', 'rules', 'channel'])
+const NO_LEDGER = new Set(['help', 'say', 'inbox', 'rules', 'channel', 'locks'])
 if (!root && !NO_LEDGER.has(command)) fail('no docs/BACKLOG.md here or above; run it inside a game folder (or pass --root <game folder>)')
 const ledgerPath = root ? join(root, 'docs', 'BACKLOG.md') : null
 const laneNames = project?.lanes ?? {}
@@ -81,13 +85,16 @@ const elsewhereNow = items => (root ? elsewhereClaims(items, worktrees(root).sou
 const HELP = `usage: npm run issue [--] <command> [args]          (lanes here: ${laneHelp})
  reading
   (bare) | list [--all] [--lane X] [--state open]   items, then the summary line
+  start --by "<agent> <worktree>" --model "<actual model>" [--agent claude|codex] [--lane X] [IDs...]
+                                                    one step to begin: goal, pick (or the given IDs), claim, inbox, kb hits, short card
   show <ID>                                         one ticket + its Needs/Related one-liners and stage (use this, not the whole file)
   goal                                              where the game stands: playable?, %, the stage you are in
-  next [--agent claude|codex|opencode] [--lane X] [--explain] [--json]
+  next [--agent claude|codex] [--lane X] [--explain] [--json]
                                                     what to work on next (stage, Prio, Needs, agent rules)
   audit [--json]                                    what needs attention after changes (never writes)
   rescue [ID] [--json]                              stuck cards: related work, lessons and messages to review
   rules [--lane X]                                  the full rule card (claim prints brief reminders)
+  locks                                             who holds each machine-wide lock (timing) and who waits in its queue; read-only
   worktrees                                         other checkouts: merged?, uncommitted files, claims they hold (never removes)
  stuck cards
   If audit finds a claim idle >12h and its agent is offline, inspect show + git log; adopt/reassign it, or run Proof and close it if the Gate already passes.
@@ -101,7 +108,11 @@ const HELP = `usage: npm run issue [--] <command> [args]          (lanes here: $
  changing
   new "<title>" --lane X [--plain ".."] [--gate ".."] [--type task|bug|perf|verify|grunt|user]
                          [--prio P1|P2|P3] [--impact ".."] [--worth "+N%"] [--needs E1,M2] [--by "<agent/model>"]
-  claim <ID> --by "<agent> [worktree]" [--model "<actual model>"] [--force]
+  beat <ID>                                         renew the claim's lease without a progress line (a claim quiet for 6 h, or the project's leaseHours, may be taken over by an explicit start)
+  premise <ID> --by "<agent>" --verdict holds|wrong|partly --evidence ".."
+                                                    record that another agent re-checked the ticket's main claim (addresses, counts) before the build; start warns until it is recorded
+  claim <ID> [ID...] --by "<agent> [worktree]" [--model "<actual model>"] [--force]
+                                                    several IDs: one agent holds related tickets; each closes on its own Proof
                                                     refuses unmet Needs: (even with --force); U and taken need --force
   model <ID> "<actual model>"                       record a known model; never infer it from the app name
   progress <ID> [--percent N] "what is happening"   live progress on the In progress card
@@ -125,7 +136,9 @@ const HELP = `usage: npm run issue [--] <command> [args]          (lanes here: $
   needs <ID> E1,M2 | none                           tickets that must be DONE first
   proof <ID> "npm run <script> [args]" | none       the command done runs; it must pass to close the ticket
   prove <ID>                                        run the ticket's Proof now (does not close it)
-  oracle-lock --by user                             THE USER ONLY: re-hash the checkers after approving a change
+  archive [--days 7 | --before YYYY-MM-DD] [--dry]  move notes of long-closed tickets to docs/BACKLOG-ARCHIVE.md and
+                                                    older dated decisions to docs/DECISIONS-ARCHIVE.md (tickets stay)
+  oracle-lock --by user                             re-hash the checkers, only after the user approves the change in chat
   learn "<lesson>" [--tags a,b] [--by <agent>]      share a lesson with every port (knowledge/LESSONS.md)`
 
 function listCommand () {
@@ -278,17 +291,18 @@ function newCommand () {
   if (res.id[0] !== 'U' && !str(flags.proof)) console.log(`hint: ${res.id} needs a Proof before it can close: npm run issue -- proof ${res.id} "npm run <script>"`)
 }
 
-function briefClaimCard (item) {
-  const fill = text => String(text ?? '').replaceAll('{root}', project?.root ?? '').replaceAll('{id}', item.id)
+function briefClaimCard (picked) {
+  const item = picked[0]
+  const fill = text => String(text ?? '').replaceAll('{root}', project?.root ?? '').replaceAll('{id}', picked.map(i => i.id).join(','))
   const clean = text => fill(text).replace(/\s+/g, ' ').trim()
   const out = [
     '---- short rule card (full: npm run issue -- rules --lane ' + item.lane + ') ----',
     '1. Preserve unrelated work; one writer per checkout; use your own worktree if shared.',
     '2. Record the actual model and a runnable Proof; never infer the model from the agent name.',
-    '3. Post progress at claim, first working build, when blocked or waiting, and before close (at most every ~45 minutes on a long run); never repeat the last line.',
-    '4. Only when waiting on something outside the ticket: set an ETA and tell the channel once.',
+    '3. Progress only at claim, when blocked or waiting (plus an ETA), and at done. Small findings: `issue note`, not `issue new`.',
+    '4. Proof is a quick check; long play-throughs run once per merge batch (`check:merge`), by whoever merges.',
     '5. No game content in git; keep original installs read-only and never print story text.',
-    '6. Never weaken a Gate or checker; only the user re-locks an oracle.',
+    '6. Never weaken a Gate or checker; re-lock an oracle only after the user approves the change.',
     '7. For visual/gameplay fixes, inspect before/after frames and compare with the original when capturable.',
     '8. Run the game firewall before every commit; commit locally only; never push or deploy.',
     '9. Close through Proof + issue done, then run audit and rescue; close every Gate your work met.',
@@ -298,53 +312,122 @@ function briefClaimCard (item) {
     '13. Ledger and HANDOFF lines go in the same commit as the work; no "reviewed, still blocked" notes without new evidence.',
   ]
   if (project?.prompt?.rules) out.push(`project: ${clean(project.prompt.rules)}`)
-  if (project?.prompt?.lanes?.[item.lane]) out.push(`lane ${item.lane}: ${clean(project.prompt.lanes[item.lane])}`)
+  for (const lane of new Set(picked.map(i => i.lane))) {
+    if (project?.prompt?.lanes?.[lane]) out.push(`lane ${lane}: ${clean(project.prompt.lanes[lane])}`)
+  }
   out.push('----')
   return out.join('\n')
 }
 
-function claimCommand (id) {
+// Claims one or more tickets (`claim E38 E39 E40` or `E38,E39`): every check passes for all of them before any is
+// written. `start` calls it with brief output and prints the inbox itself.
+function claimCommand (ids, { brief = false } = {}) {
   const by = str(flags.by)
   if (!by) fail('claim needs --by "<agent> [worktree]"')
-  const md = read()
+  const list = [...new Set(ids.flatMap(s => String(s).split(',')).map(s => s.trim().toUpperCase()).filter(Boolean))]
+  if (!list.length) fail('claim needs an ID (related tickets go together: claim E38 E39 E40)')
+  let md = read()
   const items = parse(md)
-  const item = getItem(md, id, 'claim')
-  const ok = canClaim(item)
-  if (!ok.ok && !flags.force) fail(`${item.id} ${ok.why} (--force takes it over)`)
-  const other = elsewhereNow(items).claims.get(item.id)
-  if (other && !flags.force) fail(`${item.id} is ${other.state} in worktree ${other.worktree} (${other.owner ?? '?'}) - pick another (--force takes it over)`)
-  if (item.lane === 'U' && !flags.force) fail(`${item.id} is the user's - agents never start U items`)
-  const blocked = agentBlock(item, agentKey(by), agentRules)
-  if (blocked && !flags.force) fail(`${item.id}: ${blocked} (--force overrides)`)
-  const waiting = unmetNeeds(item, items)
-  if (waiting.length) fail(`${item.id} needs ${waiting.join(', ')} first - finish them before claiming (claiming blocked work hides the real next ticket)`)
+  const { claims } = elsewhereNow(items)
+  const hours = leaseHours(project)
+  const takeovers = []
+  const picked = list.map(id => {
+    const item = getItem(md, id, 'claim')
+    const ok = canClaim(item)
+    // A claim quiet past the lease can be taken over by an explicit claim/start (never by `next` or a bare start).
+    const lapsed = item.state === 'claimed' ? staleClaim(item, { now: Date.now(), hours }) : null
+    if (lapsed) takeovers.push({ id: item.id, owner: item.owner, claimed: [item.date, item.time].filter(Boolean).join(' '), last: lapsed.last, quiet: lapsed.quietHours, progress: item.progress, where: null })
+    else if (!ok.ok && !flags.force) fail(`${item.id} ${ok.why} (--force takes it over; a claim quiet for ${hours} h may be taken over without it)`)
+    const other = claims.get(item.id)
+    const otherLapsed = other?.state === 'claimed' ? staleClaim(other, { now: Date.now(), hours }) : null
+    if (otherLapsed) takeovers.push({ id: item.id, owner: other.owner, claimed: [other.date, other.time].filter(Boolean).join(' '), last: otherLapsed.last, quiet: otherLapsed.quietHours, progress: other.progress, where: other.worktree })
+    else if (other && !flags.force) fail(`${item.id} is ${other.state} in worktree ${other.worktree} (${other.owner ?? '?'}) - pick another (--force takes it over)`)
+    if (item.lane === 'U' && !flags.force) fail(`${item.id} is the user's - agents never start U items`)
+    const blocked = agentBlock(item, agentKey(by), agentRules)
+    if (blocked && !flags.force) fail(`${item.id}: ${blocked} (--force overrides)`)
+    const waiting = unmetNeeds(item, items)
+    if (waiting.length) fail(`${item.id} needs ${waiting.join(', ')} first - finish them before claiming (claiming blocked work hides the real next ticket)`)
+    return item
+  })
   // Cross-checkout lock: exactly one winner even when two agents claim from two checkouts at once.
-  // --force takes a held lock over deliberately and records it below - never silently.
+  // --force or a lapsed-lease takeover takes a held lock over deliberately and records it below - never silently.
   const session = str(flags.session) ?? (git(['rev-parse', '--abbrev-ref', 'HEAD']) || 'main')
-  const lock = tryClaim(root, { project: project?.id ?? 'board', ticket: item.id, owner: by, session, force: !!flags.force })
-  if (lock.skipped) console.log(`note: ${lock.reason}`)
-  if (!lock.ok) fail(`${item.id} claim locked: ${lock.reason} (--force takes it over deliberately)`)
-  const status = `CLAIMED by ${by}, ${localDateTime()}`
-  let next = setStatus(md, item.id, status)
-  if (lock.takeover && lock.previous) {
-    next = appendNote(next, item.id, `${localDateTime()} ${by}: claim lock taken over from ${lock.previous.owner ?? '?'} (${lock.previous.session ?? '?'})${flags.force ? ' with --force' : ' (stale lock)'}`)
+  const lockTakeovers = []
+  for (const item of picked) {
+    const force = !!flags.force || takeovers.some(t => t.id === item.id)
+    const lock = tryClaim(root, { project: project?.id ?? 'board', ticket: item.id, owner: by, session, force })
+    if (lock.skipped) console.log(`note: ${lock.reason}`)
+    if (!lock.ok) fail(`${item.id} claim locked: ${lock.reason} (--force takes it over deliberately)`)
+    if (lock.takeover && lock.previous) lockTakeovers.push({ id: item.id, previous: lock.previous })
   }
-  // A fresh claim must not inherit the previous worker's model.
-  next = setFields(next, item.id, { Model: str(flags.model) ?? '' })
-  write(next)
+  const status = `CLAIMED by ${by}, ${localDateTime()}`
+  // A fresh claim must not inherit the previous worker's model, progress or lease beat.
+  for (const item of picked) md = setFields(setStatus(md, item.id, status), item.id, { Model: str(flags.model) ?? '', Progress: '', ProgressAt: '', AliveAt: '', Eta: '' })
+  for (const t of takeovers) {
+    md = setFields(md, t.id, { Progress: '', ProgressAt: '', AliveAt: '', Eta: '' })
+    md = appendNote(md, t.id, `${localDateTime()} ${by}: took over a stale claim from ${t.owner ?? '?'}${t.where ? ` (worktree ${t.where})` : ''} - claimed ${t.claimed || '?'}, last sign of life ${new Date(t.last).toISOString()}, quiet ${t.quiet} h, lease ${hours} h${t.progress ? `; its last progress: ${t.progress}` : ''}`.slice(0, 600))
+  }
+  for (const t of lockTakeovers) {
+    md = appendNote(md, t.id, `${localDateTime()} ${by}: claim lock taken over from ${t.previous.owner ?? '?'} (${t.previous.session ?? '?'})${flags.force ? ' with --force' : ' (stale lock)'}`)
+  }
+  write(md)
   if (!str(flags.model)) console.log('model not recorded: add --model "<actual model>" or run issue model; the board will not guess it from Codex/Claude.')
-  console.log(`${item.id}: ${status}`)
+  for (const t of takeovers) console.log(`TAKEOVER ${t.id}: held by ${t.owner ?? '?'}${t.where ? ` (worktree ${t.where})` : ''} since ${t.claimed || '?'}, last sign of life ${new Date(t.last).toISOString()} (${t.quiet} h quiet, lease ${hours} h); a note on the ticket records it. Ask that agent first if it may still be running.`)
+  for (const item of picked) console.log(`${item.id}: ${status}`)
   console.log('the board already sees this claim in your checkout; commit it with your first work commit.')
-  printTicketContext(items, item.id)
-  if (!item.proof) console.log(`no Proof yet - add the command that proves the Gate: npm run issue -- proof ${item.id} "npm run <script>"`)
-  if (!item.eta) console.log(`no ETA yet - how long will this take? npm run issue -- eta ${item.id} "2-3 h" (refresh it as the work moves; the board shows it)`)
+  for (const item of picked) {
+    if (brief) {
+      console.log(`\n${item.id}  ${item.title}`)
+      if (item.plain) console.log(`  plain: ${item.plain}`)
+      if (item.gate) console.log(`  done when: ${item.gate}`)
+      if (item.proof) console.log(`  proof: ${item.proof}`)
+    } else printTicketContext(items, item.id)
+    for (const l of premiseNotice(item)) console.log(l)
+    if (!item.proof) console.log(`no Proof yet - add the command that proves the Gate: npm run issue -- proof ${item.id} "npm run <script>"`)
+  }
   console.log('')
-  console.log(briefClaimCard(item))
+  console.log(briefClaimCard(picked))
+  if (brief) return picked
   const news = unread(channels(), by)
   if (news.length) {
     console.log(`\n${news.length} unread message(s) from other agents - npm run issue -- inbox --by "${by}"  (${CHANNEL_HEADER})`)
     for (const m of news.slice(-3)) console.log(`  ${fmtMsg(m)}`)
   }
+  return picked
+}
+
+// One command to begin a session: the goal in three lines, the pick (or the IDs given), the claim, unread messages
+// (marked read) and the best knowledge-base lines for the ticket titles. Replaces goal + next + claim + inbox + kb.
+const STOP_WORDS = new Set(['the', 'and', 'for', 'with', 'from', 'into', 'when', 'that', 'this', 'without', 'after', 'before', 'make', 'keep'])
+function startCommand () {
+  if (!str(flags.by)) fail('start needs --by "<agent> <worktree>" and --model "<actual model>"')
+  const state = loadProjectState(project ?? { id: 'unknown', root }, { root, fresh: true })
+  const goal = projectGoal(state, { laneOrder })
+  console.log(formatGoal(goal).split('\n').filter(l => /^(Playable|Overall|You are here):/.test(l)).join('\n'))
+  const lapsedList = parse(read()).filter(i => !positional.map(x => String(x).toUpperCase()).includes(i.id) && staleClaim(i, { hours: leaseHours(project) }))
+  if (lapsedList.length) console.log(`stale claims (lease ${leaseHours(project)} h; take one over only on purpose: issue start <ID>): ${lapsedList.slice(0, 6).map(i => `${i.id} ${i.owner ?? '?'} ${staleClaim(i, { hours: 0 })?.quietHours ?? '?'} h`).join(' · ')}`)
+  let ids = positional.slice()
+  if (!ids.length) {
+    const items = parse(read())
+    const agent = agentKey(str(flags.agent) ?? str(flags.by))
+    const { ready } = rankNext(items, { agent, lane: str(flags.lane), rules: agentRules, laneOrder, elsewhere: elsewhereNow(items).claims })
+    if (!ready.length) { console.log(''); nextCommand(); return }
+    ids = [ready[0].id]
+    if (ready.length > 1) console.log(`also ready: ${ready.slice(1, 5).map(i => i.id).join(', ')} (claim related ones together: issue start ${ready[0].id} <ID>...)`)
+  }
+  console.log('')
+  const picked = claimCommand(ids, { brief: true })
+  const by = str(flags.by)
+  const news = unread(channels(), by)
+  console.log(`\ninbox (${CHANNEL_HEADER}): ${news.length ? '' : 'no unread messages'}`)
+  for (const m of news.slice(-8)) console.log(`  ${fmtMsg(m)}`)
+  if (news.length > 8) console.log(`  (${news.length - 8} older ones marked read too; npm run issue -- channel shows them)`)
+  if (news.length) setCursor(by, Math.max(...news.map(m => m.at)))
+  const words = [...new Set(picked.flatMap(i => i.title.toLowerCase().match(/[a-z0-9][a-z0-9-]{3,}/g) ?? []))].filter(w => !STOP_WORDS.has(w))
+  const files = kbFiles(projects).filter(f => !project || f.label === project.id || f.label === 'knowledge' || f.label === 'vn-ports')
+  const hits = words.length ? kbSearch(words.join(' '), files, { limit: 5, minMatch: Math.min(2, words.length) }) : []
+  console.log(`\nknowledge (${words.join(' ') || 'no title words'}):${hits.length ? '' : ' no hits - try npm run kb -- "<words>"'}`)
+  for (const h of hits) console.log(`  [${h.label}] ${relative(VN_ROOT, h.path)}:${h.line}  ${h.text.length > 160 ? `${h.text.slice(0, 157)}...` : h.text}`)
 }
 
 function noteCommand (id) {
@@ -450,6 +533,25 @@ function setStateCommand (id, cmd, prefix) {
   if (cmd === 'block') console.log('escalate: write what you tried + evidence into the HANDOFF top block, then move on to `next`.')
 }
 
+// Old notes of closed tickets -> docs/BACKLOG-ARCHIVE.md, old decision entries -> docs/DECISIONS-ARCHIVE.md.
+function archiveCommand () {
+  const days = Number(str(flags.days) ?? 7)
+  const before = str(flags.before) ?? new Intl.DateTimeFormat('sv-SE').format(new Date(Date.now() - days * 86_400_000))
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(before)) fail('archive needs --before YYYY-MM-DD or --days N')
+  const docs = join(root, 'docs')
+  const readIf = p => (existsSync(p) ? readFileSync(p, 'utf8') : '')
+  const md = read()
+  const notes = archiveNotes(md, readIf(join(docs, 'BACKLOG-ARCHIVE.md')), before)
+  const decPath = join(docs, 'DECISIONS.md')
+  const dec = existsSync(decPath) ? archiveDecisions(readFileSync(decPath, 'utf8'), readIf(join(docs, 'DECISIONS-ARCHIVE.md')), before) : { moved: 0 }
+  const kb = s => `${Math.round(Buffer.byteLength(s) / 1024)} KB`
+  console.log(`archive before ${before}: notes of ${notes.moved} closed tickets (BACKLOG.md ${kb(md)} -> ${kb(notes.md)}), ${dec.moved} decision entries` +
+    (dec.moved ? ` (DECISIONS.md ${kb(readFileSync(decPath, 'utf8'))} -> ${kb(dec.md)})` : ''))
+  if (flags.dry) return console.log('dry run: nothing written')
+  if (notes.moved) { write(notes.md); writeFileSync(join(docs, 'BACKLOG-ARCHIVE.md'), toLF(notes.archive)) }
+  if (dec.moved) { writeFileSync(decPath, toLF(dec.md)); writeFileSync(join(docs, 'DECISIONS-ARCHIVE.md'), toLF(dec.archive)) }
+}
+
 function plainCommand (id) {
   const text = positional.slice(1).join(' ').trim()
   if (!text) fail('plain needs text: npm run issue -- plain E1 "one sentence the user can read"')
@@ -521,7 +623,7 @@ function needsCommand (id) {
 function reopenCommand (id) {
   const md = read()
   const item = getItem(md, id, 'reopen')
-  write(setStatus(md, item.id, 'OPEN'))
+  write(setFields(setStatus(md, item.id, 'OPEN'), item.id, { Progress: '', ProgressAt: '', AliveAt: '', Eta: '' }))
   releaseClaim(root, { project: project?.id ?? 'board', ticket: item.id })
   console.log(`${item.id}: OPEN (claim lock released - claim again to take it)`)
 }
@@ -554,6 +656,53 @@ function reviewedCommand (id) {
   const item = getItem(md, id, 'reviewed')
   write(appendNote(setFields(md, item.id, { Reviewed: new Date().toISOString() }), item.id, `${localDateTime()} Review: ${text}`))
   console.log(`${item.id}: review recorded (status unchanged)`)
+}
+
+// Renews a claim's lease without a progress line.
+function beatCommand (id) {
+  const md = read()
+  const item = getItem(md, id, 'beat')
+  if (item.state !== 'claimed') fail(`${item.id} is ${item.state}, not claimed: nothing to renew`)
+  write(setFields(md, item.id, { AliveAt: new Date().toISOString() }))
+  console.log(`${item.id}: lease renewed (quiet limit ${leaseHours(project)} h)`)
+}
+
+// A second agent's verdict on the ticket's main claim, recorded before the build starts.
+function premiseCommand (id) {
+  const by = str(flags.by)
+  const verdict = str(flags.verdict)?.toLowerCase()
+  const evidence = str(flags.evidence)
+  if (!by || !VERDICTS.includes(verdict ?? '') || !evidence) fail('premise needs --by "<agent>" --verdict holds|wrong|partly --evidence "what you re-checked and found" (no story text)')
+  const why = storyLike(evidence)
+  if (why) fail(`refused: the evidence contains ${why}. Cite addresses and file:line, never story text.`)
+  const md = read()
+  const item = getItem(md, id, 'premise')
+  if (item.state === 'done' || item.state === 'dropped') fail(`${item.id} is ${item.state}; a premise check is for work not yet built`)
+  const refusal = premiseRefusal(item, by)
+  if (refusal) fail(refusal)
+  const line = formatPremise({ verdict, by, at: localDateTime(), evidence })
+  write(appendNote(setFields(md, item.id, { Premise: line }), item.id, `${localDateTime()} ${by}: premise ${verdict} - ${evidence.replace(/\s+/g, ' ').slice(0, 400)}`))
+  console.log(`${item.id}: premise ${verdict} recorded by ${by}`)
+  if (!item.createdBy) console.log(`note: ${item.id} has no CreatedBy, so "checked by someone other than the filer" is on your word.`)
+  if (verdict === 'wrong') console.log(`the claim does not hold. Nothing was dropped; a lead or the user decides:\n  npm run issue -- drop ${item.id} --reason ${JSON.stringify(`premise wrong: ${evidence.replace(/\s+/g, ' ').slice(0, 300)}`)}`)
+  if (verdict === 'partly') console.log(`re-state the ticket before building: npm run issue -- plain ${item.id} "<corrected sentence>" (and fix its Gate)`)
+}
+
+// Read-only: the machine-wide locks each project declares (`locks` in projects.json) and who waits for them.
+function locksCommand () {
+  let decls = []
+  try { decls = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'locks.json'), 'utf8')).locks ?? [] } catch {}
+  for (const p of projects) for (const l of p.locks ?? []) decls.push({ project: p.id, ...l })
+  if (project) decls = decls.filter(l => l.project === project.id)
+  if (!decls.length) { console.log('no locks declared (board/locks.json: { "project", "name", "dir" })'); return }
+  const age = iso => { const t = Date.parse(iso ?? ''); return Number.isFinite(t) ? `${Math.max(0, Math.round((Date.now() - t) / 60000))} min` : '?' }
+  for (const l of decls) {
+    const d = describeLock({ dir: l.dir, name: l.name ?? 'timing' })
+    console.log(`${l.project} ${l.name ?? 'timing'} lock: ${d.holder ? `held by pid ${d.holder.pid}${d.holder.alive ? '' : ' (dead: the next waiter clears it)'} for ${age(d.holder.startedAt)}` : 'free'}`)
+    if (!d.queue.length) console.log('  queue: empty')
+    d.queue.forEach((e, i) => console.log(`  ${i + 1}. [${e.priority}] ${e.label}  pid ${e.pid}  waiting ${age(new Date(e.enqueuedAt).toISOString())}${Number.isFinite(e.parkedUntil) ? '  (between retries)' : ''}`))
+    if (d.dead.length) console.log(`  ${d.dead.length} dead queue entr${d.dead.length === 1 ? 'y' : 'ies'} (the next waiter prunes them)`)
+  }
 }
 
 function rescueCommand () {
@@ -623,7 +772,7 @@ function channelCommand () {
 
 function oracleLockCommand () {
   const by = str(flags.by)
-  if (!by) fail('oracle-lock needs --by user (only the user re-locks the checkers, after approving a change)')
+  if (!by) fail('oracle-lock needs --by user (re-lock only after the user approves the checker change in chat)')
   if (!project?.oracles?.length) fail(`projects.json lists no "oracles" for ${project?.id ?? 'this folder'}`)
   const n = lockOracles(project, by)
   console.log(`locked ${n} checker file(s) for ${project.id} (VN-Ports/oracles.lock.json - commit it in the VN-Ports root repo)`)
@@ -639,8 +788,12 @@ switch (command) {
   case 'audit': auditCommand(); break
   case 'worktrees': worktreesCommand(); break
   case 'rescue': rescueCommand(); break
+  case 'beat': beatCommand(positional[0]); break
+  case 'premise': premiseCommand(positional[0]); break
+  case 'locks': locksCommand(); break
   case 'new': newCommand(); break
-  case 'claim': claimCommand(positional[0]); break
+  case 'claim': claimCommand(positional); break
+  case 'start': startCommand(); break
   case 'note': noteCommand(positional[0]); break
   case 'done': doneCommand(positional[0]); break
   case 'block': setStateCommand(positional[0], 'block', 'BLOCKED'); break
@@ -662,9 +815,10 @@ switch (command) {
   case 'proof': proofCommand(positional[0]); break
   case 'prove': proveCommand(positional[0]); break
   case 'oracle-lock': oracleLockCommand(); break
+  case 'archive': archiveCommand(); break
   case 'help': console.log(HELP); break
   default: fail(`unknown command "${command}"\n${HELP}`)
 }
 if (command === 'list' && positional.length === 0 && !Object.keys(flags).some(f => !['project', 'root'].includes(f))) {
-  console.log('\ncommands: npm run issue -- list|show|goal|next|audit|rules|inbox|say|channel|new|claim|progress|eta|note|done|block|drop|reopen|plain|gate|rate|needs|proof|prove|learn|help')
+  console.log('\ncommands: npm run issue -- start|list|show|goal|next|audit|rules|inbox|say|channel|new|claim|beat|premise|locks|progress|eta|note|done|block|drop|reopen|plain|gate|rate|needs|proof|prove|learn|help')
 }
