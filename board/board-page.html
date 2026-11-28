@@ -497,7 +497,6 @@ const card = it => {
 const pctBar = (pct, ok) => `<span class="bar"><span class="fill${ok ? ' ok' : ''}" style="width:${Math.max(0, Math.min(100, pct ?? 0))}%"></span></span>`
 const playBadge = pl => !pl ? '<span class="badge unk">playable: ?</span>'
   : pl.yes ? '<span class="badge yes">playable: yes</span>' : `<span class="badge no">playable: ${esc(pl.text ?? 'not yet')}</span>`
-const counts = s => s ? `${s.user} for you · ${s.open} not started · ${s.claimed} in progress${s.waiting ? ` · ${s.waiting} waiting` : ''} · ${s.blocked} stuck · ${s.done} finished` : ''
 
 function renderOverview () {
   document.getElementById('stats').innerHTML = `<b>${projects.length} games</b> · pick one for its big picture`
@@ -600,7 +599,7 @@ function renderProject (d) {
   data = d
   const site = d.live ? ` - live at <a href="${esc(d.live)}" target="_blank" rel="noopener">${esc(d.live.replace(/^https:\/\//, '').replace(/\/$/, ''))}</a>` : (d.localPlay ? ` - ${esc(d.localPlay)}` : '')
   document.getElementById('stats').innerHTML = `<b>${esc(d.name)}</b> · <b>${d.overall ?? '?'}% done</b> - ${playBadge(d.playable)}${site}` +
-    (d.hasLedger ? ` · ${d.summary.total} tickets: ${counts(d.summary)}` : '')
+    (d.hasLedger && d.summary.user ? ` · <b>${d.summary.user} waiting on you</b>` : '')
   const legend = Object.entries(d.lanes ?? {}).map(([k, v]) => `<li><span class="dotlane lane-${esc(k)}"></span><b>${esc(v[0])}</b> - ${esc(v[1])}</li>`).join('')
   document.getElementById('lanelegend').innerHTML = legend
   if (route.v === 'tickets') renderTickets(d)

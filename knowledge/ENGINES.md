@@ -64,8 +64,12 @@ the same headings and fill it as research lands. Never quote game text here.
   the exe from eight dword stores; `Full Metal Daemon Muramasa/scripts/npk.mjs` reads it at run time (never commit it).
 - PROVEN: scripts are 1,884 compiled Squirrel 2 closures (`SCRP` 16-byte header, then FA FA `RIQS`); exe says
   "Squirrel 2.2.4 stable". Pictures are WebP under `.png` names; audio Ogg; movies WMV; shaders compiled DXBC.
-- STRONG route: stock Squirrel 2.2.4 (zlib-style licence) in WASM + our own built-ins host (Saya-style, not a
-  converter). The "3D" Tsurugi viewer is 46 pre-rendered movies, not meshes.
+- PROVEN (strict parse, 1884/1884): `SCRP` header = u32 16, u32 stream length, u32 stream end; the stream is a
+  stock 2.2.4 closure with the 32-bit layout plus ONE non-stock opcode 0x3D (TOSTRING: `STK(arg0) = tostring(STK(arg1))`, PROVEN
+  from the exe's 62-case VM switch; the VM lives in `muramasa_en.exe`, not `Mware.dll`); after TAIL a constants table (u32 count; u16 len + NUL-terminated
+  name + Squirrel object). Reader: `Full Metal Daemon Muramasa/scripts/lib/closure.mjs`.
+- STRONG route: stock Squirrel 2.2.4 (zlib-style licence) + that one opcode, in WASM + our own built-ins host
+  (Saya-style, not a converter). The "3D" Tsurugi viewer is 46 pre-rendered movies, not meshes.
 - Not this engine: the 2009 Japanese Muramasa is N2System (NPA/NSS, like Saya). conscripter-convert's English
   build needs that Japanese install; it is a useful behaviour reference for Diesel details.
 - Details: `Full Metal Daemon Muramasa/docs/DECISIONS.md`.
