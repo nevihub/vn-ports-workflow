@@ -1,9 +1,12 @@
 // Maintainer summary: what the background sweep watches, derived from data collect() already loads.
 // Pure (no git, no channel reads) so tests can cover it without touching real state.
 // "Thinking" = the maintainer's own recent channel notes (posted by the sweep script).
-import { execFileSync } from 'node:child_process'
+import { execFile, execFileSync } from 'node:child_process'
 import { realpathSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { promisify } from 'node:util'
+
+const gitAsync = promisify(execFile)
 
 const statusCache = new Map()
 const canonical = root => { try { return realpathSync.native(root) } catch { return resolve(root) } }
@@ -19,6 +22,13 @@ export function gitStatus (root, { maxAgeMs = 0, now = Date.now() } = {}) {
   if (maxAgeMs > 0) statusCache.set(key, entry)
   else statusCache.delete(key)
   return entry
+}
+
+// Background refresh for the board server: fills the same cache without blocking a page request.
+export async function refreshGitStatus (root) {
+  if (!root) return
+  const raw = await gitAsync('git', ['status', '--porcelain'], { cwd: root, windowsHide: true, maxBuffer: 16 << 20 }).then(r => r.stdout.trim(), () => '')
+  statusCache.set(canonical(root), { raw, at: Date.now() })
 }
 
 export function clearGitStatusCache (root = null) {

@@ -40,7 +40,7 @@ function projectFixture (id, ticket) {
   writeFileSync(join(root, 'docs', 'BACKLOG.md'), [
     '# Backlog', '', '## Timeline', '', '### [S1] Fixture stage', `Tickets: ${ticket}`, 'Weight: 100', 'Playable: yes',
     '', '## Lanes', '', '### Lane E', '', `### [${ticket}] Fixture task`, 'Plain: fixture task', 'Gate: fixture check',
-    `Status: CLAIMED by fixture-${id}, 2026-10-20 06:00`, '',
+    `Status: CLAIMED by fixture-${id}, 2026-10-19 20:00`, '',
   ].join('\n'))
   git(root, 'init', '-b', 'main')
   git(root, 'config', 'user.email', 'fixture@example.invalid')

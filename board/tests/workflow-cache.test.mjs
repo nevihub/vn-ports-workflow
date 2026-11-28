@@ -190,7 +190,7 @@ test('complete audit recomputes time-based stale-claim findings from cached ledg
   const root = repoFixture()
   const project = { id: 'workflow-stale-fixture', root, lanes: { E: ['engine', 'engine'], U: ['user', 'user'] }, oracles: [] }
   const early = Date.parse('2026-10-20T07:00:00')
-  const late = Date.parse('2026-10-20T09:00:00')
+  const late = Date.parse('2026-10-20T15:00:00')
   try {
     writeFileSync(join(root, 'docs', 'BACKLOG.md'), ledger('CLAIMED by fixture, 2026-10-20 06:00'))
     const first = loadProjectState(project, { fresh: true, now: early })

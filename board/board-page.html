@@ -130,7 +130,6 @@ h1 { margin: 0; font-size: 18px }
 @keyframes slide { 0% { margin-left: -40% } 100% { margin-left: 100% } }
 .pct { font-size: 11px; color: var(--muted); flex: none }
 .doing { margin: 0 0 6px; color: var(--text); opacity: .85; font-size: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
-.sugg { margin: 0 0 6px; color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap }
 .prompt { margin: 12px 0; border: 1px solid var(--border); border-radius: 8px; padding: 10px; background: var(--bg) }
 .ptop { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; color: var(--muted); font-size: 12px }
 .ptop b { color: var(--text) }
@@ -138,11 +137,16 @@ h1 { margin: 0; font-size: 18px }
 #promptBox { width: 100%; box-sizing: border-box; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; font: 12px/1.5 ui-monospace, Consolas, monospace; resize: vertical }
 .cols { display: grid; grid-template-columns: repeat(5, minmax(230px, 1fr)); gap: 14px; align-items: start }
 .col h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 10px 2px 8px; display: flex; gap: 8px; align-items: center }
+.col .more { width: 100%; padding: 8px; background: var(--panel); color: var(--muted); border: 1px dashed var(--border); border-radius: 8px; cursor: pointer; font: inherit }
 .col h2 .count { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 0 8px; font-size: 11px }
 .card { background: var(--panel); border: 1px solid var(--border); border-left: 4px solid var(--muted); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; cursor: pointer; transition: transform .08s, border-color .2s }
 .card:hover { transform: translateY(-1px); border-color: var(--muted) }
 .card.lane-E { border-left-color: var(--e) } .card.lane-W { border-left-color: var(--w) } .card.lane-V { border-left-color: var(--v) }
 .card.lane-M { border-left-color: var(--m) } .card.lane-R { border-left-color: var(--r) } .card.lane-U { border-left-color: var(--u) } .card.lane-F { border-left-color: var(--f) }
+.card.needsyou { border-color: var(--u); border-left-color: var(--u); background: rgba(210,153,34,.10) }
+.card.waiting { opacity: .78; border-style: dashed; border-left-style: solid }
+.chip.youact { color: #0d1117; background: var(--u); border-color: var(--u); font-weight: 700 }
+.chip.waitchip { color: var(--muted); border-style: dashed }
 .chip.ready { color: var(--ok); border-color: var(--ok) }
 .chip.ready.top { background: color-mix(in srgb, var(--ok) 18%, transparent) }
 .chip.needs { color: var(--muted); border-style: dashed }
@@ -254,30 +258,7 @@ footer { padding: 0 22px 26px; color: var(--muted); font-size: 12px }
         <b>Stuck</b> - needs a decision · <b>Done</b> - finished, newest first</li>
         <li><b>no update for Xh</b> - an in-progress card whose agent has gone quiet</li>
       </ul>
-      <p>The colored tags name AI models: a card says which one should run it (and at which effort level), a backup,
-      and a third pick for when the Codex and Claude subscriptions are both out; while an agent works, its model shows
-      on the card instead.</p>
-      <ul class="legend">
-        <li><span class="chip m-sol">Sol 6.1 <span class="eff">· max</span></span> hardest work - best at long agent runs for the money</li>
-        <li><span class="chip m-opus">Opus 5.5 <span class="eff">· medium</span></span> hardest work, backup - medium default (FrC 57.1); max burns limits fast</li>
-        <li><span class="chip m-glm">GLM-5.3-Flash</span> everyday + verify work - free, honest, no effort tiers</li>
-        <li><span class="chip m-deepseek">DeepSeek V4.1 Flash</span> long-context reading - fast, but guesses when unsure; one fixed model in OpenCode</li>
-        <li><span class="chip m-haiku">Haiku 5.5 <span class="eff">· max</span></span> small, checkable jobs - cheapest capable</li>
-        <li><span class="chip m-luna">Luna 6</span> tiny/short jobs only - cheap, weak at long runs</li>
-      </ul>
-      <p>Third picks ride <b>OpenCode Go</b> (active since 2026-10-18) - the same key works inside the Claude Code and
-      Codex clients, so a drained subscription is a model swap, not a workflow change:</p>
-      <ul class="legend">
-        <li><span class="chip m-muse">Muse Spark 1.3</span> Go volume workhorse - 226.6k req/mo, GPQA 93.5</li>
-        <li><span class="chip m-argon">Gemini 4 Argon</span> Go reserve for one critical run - VN 62.4, honesty 85; ~2.1k req/mo burns fast</li>
-        <li><span class="chip m-glmmax">GLM-5.3</span> Go honest hard tickets - TB4 41.9; 1,080 req/mo</li>
-        <li><span class="chip m-mimo">MiMo-V2.6-Pro</span> Go hard-work fallback + coding volume - TB4 34.8; 16.3k req/mo</li>
-        <li><span class="chip m-step">Step 5</span> Go long reads + crash digging - LCR 88.3, ITBench 55.6</li>
-        <li><span class="chip m-k3">Kimi K3</span> Go giant-context reads - LCR 88.7 leader; 490 req/mo</li>
-        <li><span class="chip m-minimax">MiniMax M3</span> Go specs/docs + verify reading - honesty 81.6, IFB 82.9</li>
-        <li><span class="chip m-kimi2">Kimi K2.7 Code</span> Go repo/coding - 6.75k req/mo; no AA row yet</li>
-        <li>Go models are <b>one fixed variant each</b> in OpenCode (<code>opencode-go/muse-spark-1.3-contributor</code>, ...) - the effort names in the charts are AA's tier labels, not selectors.</li>
-      </ul>
+      <p>While an agent works, the colored tag on its card names the AI model it runs on.</p>
       <p>Click a card or a ticket chip for details and its history; <b>Not started</b> cards come with a ready-to-paste
       prompt for an agent. The page updates itself - you never edit it by hand.</p>
     </details>
@@ -365,19 +346,6 @@ const MODELS = {
   k3: { name: 'Kimi K3', note: 'OpenCode Go giant-context reads: LCR 88.7 leader; 490 req/mo, slowest stream 47 t/s. One fixed model (`opencode-go/kimi-k3`) - "max" is AA tier naming' },
   minimax: { name: 'MiniMax M3', note: 'OpenCode Go specs/docs + verify reading: honesty 81.6, IFB 82.9; weak at terminal runs' },
 }
-const pickModel = pick => {
-  const [key, eff] = String(pick ?? '').split('@')
-  const m = MODELS[key]
-  return m ? { key: key, m: m, effort: eff || m.effort || null } : null
-}
-const modelChip = pick => {
-  const p = pickModel(pick)
-  return p ? `<span class="chip m-${p.key}" title="${esc(p.m.note)}">${esc(p.m.name)}${p.effort ? ` <span class="eff">· ${esc(p.effort)}</span>` : ''}</span>` : ''
-}
-const pickSpec = pick => {
-  const p = pickModel(pick)
-  return p ? p.m.name + (p.effort ? ' at ' + p.effort + ' effort' : '') : ''
-}
 const detectModel = s => {
   const t = String(s ?? '').toLowerCase()
   if (t.includes('glm')) return (t.includes('flash') || t.includes('free')) ? 'glm' : (t.includes('max') ? 'glmmax' : 'glm')
@@ -407,18 +375,6 @@ const createdLine = it => {
   const at = Date.parse(it.created ?? '')
   return `<p class="added">Added ${Number.isFinite(at) ? esc(fmtAdded(at)) + ' CT' : 'date not recorded (older card)'}${it.createdBy ? ` · ${esc(it.createdBy)}` : ''}</p>`
 }
-const suggestModel = it => {
-  if (it.lane === 'U') return null
-  const m = data?.models ?? {}
-  const order = it.type === 'bug' ? ['bug', it.lane, '*'] : [it.lane, it.type, '*']
-  for (const k of order) if (k && m[k]) return { primary: m[k][0], fallback: m[k][1], third: m[k][2] }
-  return null
-}
-const suggLine = it => {
-  if (it.state !== 'open') return ''
-  const s = suggestModel(it)
-  return s ? `<p class="sugg">Run with ${modelChip(s.primary)} · backup ${modelChip(s.fallback)}${s.third ? ` · if subs run out ${modelChip(s.third)}` : ''}</p>` : ''
-}
 
 // ----- ticket cards (board v7) -----
 const shortOwner = it => {
@@ -433,7 +389,7 @@ const shortOwner = it => {
 const statusLine = (it, mode = 'card') => {
   if (it.state === 'claimed') {
     const started = it.at ? fmtWhen(it.at) : null
-    const bits = ['In progress']
+    const bits = [it.waitUser ? 'Needs you' : it.waitOn ? `Waiting on ${it.waitOn}` : 'In progress']
     if (started) bits.push(`started ${started}`)
     if (it.at && mode !== 'card') bits.push(`running ${elapsed(it.at)}`)
     if (it.notMerged) bits.push(mode === 'detail' ? `in a separate copy (${clean(it.worktree)}), not merged yet` : 'separate copy, not merged yet')
@@ -455,7 +411,13 @@ const statusLine = (it, mode = 'card') => {
 const prioChips = it => (prioLabel[it.prio] ? `<span class="chip ${prioCls[it.prio]}">${prioLabel[it.prio]}</span>` : '') +
   (it.worth ? `<span class="chip worth">${esc(it.worth)} progress</span>` : '') +
   (it.eta ? `<span class="chip eta" title="the working agent's own estimate of the remaining time">~${esc(it.eta)}</span>` : '')
-const staleChip = it => it.staleHours ? `<span class="chip stale" title="no claim, progress or note update for ${it.staleHours} hours">no update for ${it.staleHours}h</span>` : ''
+const staleChip = it => it.staleHours ? `<span class="chip stale" title="no claim, progress, beat or note update for ${it.staleHours} hours (lease ${it.leaseHours ?? 6} h): another agent may take this over with issue start">lease expired · ${it.staleHours}h quiet</span>` : ''
+const premiseChip = it => {
+  if (it.state === 'done' || it.state === 'dropped') return ''
+  if (it.premise?.verdict === 'wrong') return `<span class="chip stale" title="${esc(it.premise.evidence ?? '')}">premise wrong</span>`
+  if (it.premise?.verdict === 'partly') return `<span class="chip eta" title="${esc(it.premise.evidence ?? '')}">premise partly holds</span>`
+  return !it.premise && it.premiseNeeded ? '<span class="chip stale" title="its Plain cites addresses and no other agent has re-checked them: issue premise">premise unchecked</span>' : ''
+}
 const handoffPrompt = it => {
   const p = data?.prompt
   if (!p) return ''
@@ -479,8 +441,6 @@ const handoffPrompt = it => {
   if (!it.proof) lines.push(`Give it a Proof first (the command that shows the gate is met; done runs it): npm run issue -- proof ${it.id} "npm run <script>"`)
   lines.push(`Report live progress while you work (plain words - the user reads this line): npm run issue -- progress ${it.id} --percent N "what you are doing"`)
   lines.push(`When closing, explain the outcome: issue done ${it.id} --note "plain outcome" --before "what failed or was missing" --after "what now works" --evidence "measured checks, counts, or report path; say when no before benchmark was recorded". Then run issue rescue and audit to review stuck cards helped by this work.`)
-  const s = suggestModel(it)
-  if (s) lines.push(`Suggested model: ${pickSpec(s.primary)} (backup: ${pickSpec(s.fallback)}${s.third ? '; if both subscriptions are out: ' + pickSpec(s.third) : ''}).`)
   if (it.needs?.length) lines.push(`Builds on: ${it.needs.join(', ')} (done) - claim already printed their one-liners above; use npm run issue -- show <ID> per card if you need more. Do not read the whole docs/BACKLOG.md.`)
   lines.push(`Work autonomously to the finish: set a goal for this ticket up front (goal mode / goal tools when your harness has them) and keep it active until the ticket is done - do not stop to ask the user for "resume". The only early stop is the escalation rule (two failed gate attempts or a real blocker: npm run issue -- block ${it.id} --reason "..." + note + commit). Close the goal only when the gate is met, the work is committed, the ledger says done, npm run issue -- audit is applied and the handoff file is updated. Then keep going with the work loop in VN-Ports\\AGENTS.md (npm run issue -- next) unless told to stop after one ticket.`)
   if (p.lanes?.[it.lane]) lines.push(fill(p.lanes[it.lane]))
@@ -494,6 +454,7 @@ const promptSec = it => {
 }
 const workBlock = it => {
   if (it.state !== 'claimed') return ''
+  if (it.waitOn) return ''
   const bar = it.percent != null
     ? `<span class="bar"><span class="fill" style="width:${it.percent}%"></span></span><span class="pct">${it.percent}%</span>`
     : `<span class="bar indet"><span class="fill"></span></span><span class="pct">working</span>`
@@ -540,11 +501,15 @@ const card = it => {
   const lead = leadText ? `<p class="lead">${esc(leadText)}</p>` : (it.gate ? `<p class="donewhen">Done when: ${esc(it.gate)}</p>` : '')
   const imp = it.impact && it.state !== 'done' ? `<p class="impact">If done: ${esc(it.impact)}</p>` : ''
   const foot0 = esc(statusLine(it, 'card'))
-  const foot = it.state === 'claimed' ? foot0.replace('In progress', 'In progress · ' + workingBadge(it)) : foot0
-  const since = it.state === 'claimed' && it.at ? ` · <span class="since" data-at="${it.at}">running ${esc(elapsed(it.at))}</span>` : ''
-  return `<article class="card lane-${esc(it.lane)}${flash ? ' flash' : ''}" data-id="${esc(it.id)}">
-    <div class="top"><span class="id">${esc(it.id)}</span>${readyChip(it)}${chip}${prioChips(it)}${needsChip(it)}${proofChip(it)}${nm}${staleChip(it)}<span>${esc(laneName(it.lane))}</span></div>
-    <h3>${esc(it.title)}</h3>${createdLine(it)}${lead}${imp}${workBlock(it)}${doingLine(it)}${suggLine(it)}${completionHtml(it)}${recoveryHtml(it)}
+  const foot = it.state === 'claimed' ? foot0.replace(/^(In progress|Needs you|Waiting on [^·]*?)( ·|$)/, (m, a, b) => `${a} · ${workingBadge(it)}${b}`) : foot0
+  const since = it.state === 'claimed' && it.at && !it.waitOn ? ` · <span class="since" data-at="${it.at}">running ${esc(elapsed(it.at))}</span>` : ''
+  const uReady = it.lane === 'U' && it.state === 'open' && !(it.needs ?? []).some(n => data?.items.find(x => x.id === n)?.state !== 'done')
+  const waitCls = uReady ? ' needsyou' : it.state !== 'claimed' ? '' : it.waitUser ? ' needsyou' : it.waitOn ? ' waiting' : ''
+  const waitChip = it.state !== 'claimed' ? '' : it.waitUser ? '<span class="chip youact" title="this card needs something from you">needs you</span>'
+    : it.waitOn ? `<span class="chip waitchip" title="claimed, but paused until this is done">waiting on ${esc(it.waitOn)}</span>` : ''
+  return `<article class="card lane-${esc(it.lane)}${waitCls}${flash ? ' flash' : ''}" data-id="${esc(it.id)}">
+    <div class="top"><span class="id">${esc(it.id)}</span>${waitChip}${readyChip(it)}${chip}${prioChips(it)}${it.waitOn ? '' : needsChip(it)}${proofChip(it)}${nm}${staleChip(it)}${premiseChip(it)}<span>${esc(laneName(it.lane))}</span></div>
+    <h3>${esc(it.title)}</h3>${createdLine(it)}${lead}${imp}${workBlock(it)}${doingLine(it)}${completionHtml(it)}${recoveryHtml(it)}
     <p class="foot">${foot}${since}</p></article>`
 }
 
@@ -552,7 +517,7 @@ const card = it => {
 const pctBar = (pct, ok) => `<span class="bar"><span class="fill${ok ? ' ok' : ''}" style="width:${Math.max(0, Math.min(100, pct ?? 0))}%"></span></span>`
 const playBadge = pl => !pl ? '<span class="badge unk">playable: ?</span>'
   : pl.yes ? '<span class="badge yes">playable: yes</span>' : `<span class="badge no">playable: ${esc(pl.text ?? 'not yet')}</span>`
-const counts = s => s ? `${s.user} for you · ${s.open} not started · ${s.claimed} in progress · ${s.blocked} stuck · ${s.done} finished` : ''
+const counts = s => s ? `${s.user} for you · ${s.open} not started · ${s.claimed} in progress${s.waiting ? ` · ${s.waiting} waiting` : ''} · ${s.blocked} stuck · ${s.done} finished` : ''
 
 function renderOverview () {
   document.getElementById('stats').innerHTML = `<b>${projects.length} games</b> · pick one for its big picture`
@@ -682,19 +647,25 @@ function historyHtml (d) {
 function renderTickets (d) {
   const items = d.items
   const by = f => items.filter(f)
-  const mine = by(i => i.lane === 'U' && i.state !== 'done' && i.state !== 'dropped')
+  const mine = by(i => (i.lane === 'U' && i.state !== 'done' && i.state !== 'dropped') || (i.state === 'claimed' && i.waitUser))
   const open = by(i => i.state === 'open' && i.lane !== 'U')
-  const claimed = by(i => i.state === 'claimed')
+  // Working cards first, then the ones paused until another card finishes.
+  const claimed = by(i => i.state === 'claimed' && !i.waitUser)
   const blocked = by(i => i.state === 'blocked')
   const done = by(i => i.state === 'done').sort((a, b) => (b.at ?? 0) - (a.at ?? 0) ||
     String(b.date ?? '').localeCompare(String(a.date ?? '')) || String(b.id).localeCompare(String(a.id), undefined, { numeric: true }))
   const prioRank = it => it.prio === 'P1' ? 0 : it.prio === 'P2' ? 1 : it.prio === 'P3' ? 2 : 3
   const byPrio = list => [...list].sort((a, b) => prioRank(a) - prioRank(b) || a.id.localeCompare(b.id, undefined, { numeric: true }))
-  const cols = [['Waiting on you', byPrio(mine)], ['Not started', byPrio(open)], ['In progress', byPrio(claimed)], ['Stuck', byPrio(blocked)], ['Done', done]]
+  const cols = [['Waiting on you', byPrio(mine)], ['Not started', byPrio(open)], ['In progress', [...byPrio(claimed.filter(i => !i.waitOn)), ...byPrio(claimed.filter(i => i.waitOn))]], ['Stuck', byPrio(blocked)], ['Done', done]]
+  // Done grows forever; show the newest few unless asked (or a search needs all of them).
+  doneCut = !showAllDone && !q.value.trim() && done.length > DONE_SHOWN
+  const shown = (name, list) => name === 'Done' && doneCut ? list.slice(0, DONE_SHOWN) : list
+  const more = name => name === 'Done' && (doneCut || showAllDone) && done.length > DONE_SHOWN
+    ? `<button class="more" id="moreDone">${doneCut ? `Show all ${done.length} done` : 'Show fewer'}</button>` : ''
   document.getElementById('view').innerHTML = !d.hasLedger
     ? `<div class="box"><h3>No tickets</h3><p>${d.found ? 'This game has no docs/BACKLOG.md yet.' : 'Project folder not found.'}</p></div>`
     : `<div class="cols">${cols.map(([name, list]) => `<section class="col"><h2>${name} <span class="count">${list.length}</span></h2>
-      ${list.map(card).join('') || '<p class="empty">nothing here</p>'}</section>`).join('')}</div>`
+      ${shown(name, list).map(card).join('') || '<p class="empty">nothing here</p>'}${more(name)}</section>`).join('')}</div>`
   applyFilter()
 }
 
@@ -767,11 +738,15 @@ function applyFilter () {
   const t = q.value.trim().toLowerCase()
   document.querySelectorAll('.card').forEach(c => { c.style.display = !t || c.textContent.toLowerCase().includes(t) ? '' : 'none' })
 }
-q.addEventListener('input', applyFilter)
+const DONE_SHOWN = 12
+let showAllDone = false
+let doneCut = false
+q.addEventListener('input', () => { if (doneCut || (!showAllDone && !q.value.trim())) render(true); else applyFilter() })
 
 document.getElementById('ptabs').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) go(b.dataset.p, route.v) })
 document.getElementById('vtabs').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) go(route.p, b.dataset.v) })
 document.getElementById('view').addEventListener('click', e => {
+  if (e.target.closest('#moreDone')) { showAllDone = !showAllDone; return render(true) }
   const g = e.target.closest('.game')
   if (g && !e.target.closest('a')) return go(g.dataset.p, 'picture')
   const el = e.target.closest('[data-id]')
@@ -801,7 +776,7 @@ function openDetail (id) {
       }).join('')}</ul></div>`
     : (it.state === 'claimed' ? '<div class="hist"><div class="htop"><b>History</b><span>nothing logged yet - updates appear here as the agent works</span></div></div>' : '')
   document.getElementById('mbody').innerHTML = `
-    <div class="mtop"><span class="id">${esc(it.id)}</span><span>${esc(laneName(it.lane))}</span>${chip}${prioChips(it)}${it.notMerged ? '<span class="chip nm">not merged yet</span>' : ''}${staleChip(it)}<button id="mclose">close</button></div>
+    <div class="mtop"><span class="id">${esc(it.id)}</span><span>${esc(laneName(it.lane))}</span>${chip}${prioChips(it)}${it.notMerged ? '<span class="chip nm">not merged yet</span>' : ''}${staleChip(it)}${premiseChip(it)}<button id="mclose">close</button></div>
     <h3>${esc(it.title)}</h3>${createdLine(it)}
     ${it.plain && it.state !== 'done' ? `<p class="mplain">${esc(it.plain)}</p>` : ''}
     <p class="mstatus">${esc(statusLine(it, 'detail'))}${it.state === 'claimed' ? ' · ' + workingBadge(it) : ''}</p>
@@ -810,7 +785,6 @@ function openDetail (id) {
     ${it.impact ? `<p class="mfield"><b>${it.state === 'done' ? 'Benefit' : 'If done'}:</b> ${esc(it.impact)}</p>` : ''}
     ${it.eta && it.state !== 'done' ? `<p class="mfield"><b>Time estimate:</b> ~${esc(it.eta)} (the agent's own)</p>` : ''}
     ${it.needs?.length ? `<p class="mfield"><b>Builds on:</b> ${it.needs.map(n => `${esc(n)} (${esc(data.items.find(x => x.id === n)?.state ?? '?')})`).join(', ')}</p>` : ''}
-    ${suggLine(it)}
     ${historySec}
     ${['open', 'blocked'].includes(it.state) && it.lane !== 'U' ? promptSec(it) : ''}
     <details class="mtech"${it.plain ? '' : ' open'}><summary>Technical details</summary>

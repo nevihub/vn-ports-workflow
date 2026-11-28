@@ -27,14 +27,13 @@ extension can send arbitrary headers — so the `x-board` header is **not** a se
 - **Big picture** (per game): stages from start to finish, % per stage, "you are here", what is still needed before
   it is playable, **What to run together** (the ready tickets as 2-4-session teams), **Needs attention** (the audit),
   and a day-by-day "what happened when".
-- **Tickets** (per game): columns with model tags, live progress bars, "next up" / "ready" / "after E1" chips and
+- **Tickets** (per game): columns with working-model tags, live progress bars, "next up" / "ready" / "after E1" chips and
   copyable handoff prompts that end in the work loop.
 
 ## Token report (`npm run tokens`, from `board\`)
-Read-only report on the OpenCode session database (`..\..\.local\share\opencode\opencode.db` on Windows):
-requests, uncached vs cached input, output and reasoning, a cost-weighted total, average prompt size, share of
-requests over 128K, repeated file reads, big cache misses, and tickets closed per game with tokens per ticket.
-`npm run tokens -- --days 30`, `--since 2026-10-16`, or `--json`. It never writes to the database.
+Read-only report on Claude Code session logs (`~\.claude\projects\**\*.jsonl`): requests, sessions, prompt size
+(avg/p50/p90), share over 128K and 200K, fresh-session first prompts and per-session averages.
+`npm run tokens -- --days 30`, `--since 2026-10-16`, or `--json`.
 
 ## The ticket CLI (`issue.mjs`; `npm run issue -- help` in any game)
 Each game's `npm run issue` runs this file on that checkout's ledger (`--project <id> --root <checkout>`), so a
@@ -42,11 +41,11 @@ worktree edits its own copy. Library: `lib/backlog.mjs` (writers, `rankNext`), p
 `lib/audit.mjs` (report-only checks). Games re-export the library from `scripts/lib/backlog.mjs`.
 - `goal` - Playable?, overall %, the stage you are in, what is ready, and which ready tickets run together
   (see below).
-- `next --agent <claude|codex|opencode> [--lane X] [--explain]` - current stage first, then Prio, lane, number;
+- `next --agent <claude|codex> [--lane X] [--explain]` - current stage first, then Prio, lane, number;
   skips `U`, claimed, blocked, unmet `Needs:`, work claimed/done in other worktrees, and tickets the agent may not
   take (`projects.json` `agents` allowlists, or a ticket's `Agents:` line).
 - `audit` - never writes. Reports: blocked tickets whose blockers are done, dependents now ready and same-stage
-  tickets to re-check after something finished (24 h), stale claims (6 h), dependency loops and missing tickets,
+  tickets to re-check after something finished (24 h), stale claims (6 h lease, `beat` renews), dependency loops and missing tickets,
   stage weights != 100, tickets on no stage or two stages, finished-but-unmerged worktree work, missing Plain/Gate,
   doubled note dates, CRLF, control characters. Each finding may carry a `suggest:` command.
 - `claim/progress/note/done/block/drop/reopen/plain/rate/needs/new` - edit one item's lines; `done` prints ripples.
@@ -70,6 +69,39 @@ Ideas from the MW2 agent decompilation (`..\knowledge\LESSONS.md` §8):
 - **Proof** (`Proof:` field): `proof <ID> "npm run <script>"`; `done` runs it and refuses to close on a failure
   (`--skip-proof "why"` is recorded and flagged by the audit); `prove <ID>` runs it alone. Only `npm run`/`npm test`
   with plain arguments is accepted.
+
+## Leases, premise checks and the timing queue (2026-11-23)
+
+Board-level work has no ticket ledger of its own; it is recorded here and in the commit messages.
+
+**Premise check** - `issue premise <ID> --by "<agent>" --verdict holds|wrong|partly --evidence ".."` writes
+`Premise: <verdict> | <agent> | <time> | <evidence>` plus a note. It is for the ticket's main claim (an address, a
+count, "the original does X") and must come from an agent other than `CreatedBy` (cards without `CreatedBy` get a
+"filer unknown" warning). The rule that asks for one is deliberately simple: `Type: bug` and a `Plain:` that cites a
+hex address (`0x` plus 6+ digits). `issue start`/`claim` print `NO PREMISE CHECK` until one is recorded, `audit`
+lists a claimed ticket without one (`premise-missing`) and any ticket whose check says `wrong` (`premise-wrong`), and
+the board card shows a `premise unchecked` / `premise wrong` chip. `wrong` prints the `drop` command with the evidence
+but never drops. Reason: four mahoyo tickets (E112, E116, E121, E127) had wrong premises found only after a full build session.
+
+**Leases** - a claim's last sign of life is the newest of: claim time, last `progress` line, last `issue beat <ID>`
+(`AliveAt:`, renews without a progress line) and last dated note. (Commits are not read: that needs a git call per
+ticket on every refresh.) After 6 hours (`"leaseHours": N` on a project in `projects.json`) the claim is stale: the
+board chip says `lease expired`, `issue audit` lists it (`stale-claim`, same text the maintainer sweep parses) and
+`issue start <ID>` by another agent takes it over, printing who held it and since when and writing a note on the
+ticket (their last progress is kept in that note, the old Progress/ETA/beat lines are cleared). Nothing takes over by
+itself: a bare `start` or `next` only lists stale claims, and a claim in another worktree is taken by claiming it
+here (the other checkout is never written).
+
+**Timing queue** - `issue locks` (read-only) shows each declared lock (`board/locks.json`), its holder and queue.
+`lib/lock-queue.mjs` is the canonical queue module (games copy it byte for byte; mahoyo: `scripts/lib/lock-queue.mjs`,
+used by `scripts/lib/timing-lock.mjs` and `scripts/run-check.mjs`). One JSON file per waiter in `<lock>.queue/`
+(pid, label, priority `quick`|`long`, enqueue time, last-seen). A waiter takes the lock only when it is first among
+live waiters of the highest class present (all quick before any long, FIFO inside a class); dead pids and waiters that
+stopped refreshing are pruned; a caller that exits 75 keeps its place for 3 minutes under its label+checkout key, so a
+retry loop is not overtaken. `--wait <s>` / `MAHOYO_TIMING_WAIT` waits in-process, `--priority` /
+`MAHOYO_TIMING_PRIORITY` sets the class (default: long when the time budget is above 30 min). Long runs yield by
+running in chunks that each re-enter the queue (`check:e77 --from/--to`). Steady quick traffic can starve long runs by
+design (no aging).
 
 ## Search and new ports
 - `npm run kb -- "<words>"` - every word on one line, across an allowlist only: `..\knowledge\*.md`, the root
@@ -103,13 +135,9 @@ The board shows weekday, date and time in America/Chicago. Old cards without a c
 change or first Git save is not substituted for their unknown creation time.
 
 Claim with `issue claim E5 --by "codex my-worktree" --model "gpt-6.1-sol"`. `issue model E5 "<actual model>"`
-can fill a known model later. The working model uses the same color as its suggested-model tag. App-only claims
-say `Model not recorded`; changing claimant clears a previous explicit model so it cannot be misattributed.
-Suggested-model tags also show the AA-recommended effort tier (`Sol 6.1 · max`); a lane can pin its own tier in
-`projects.json` with `sol@xhigh`. Claims can include the tier (`--model "Sol 6.1 (max)"`) so the working tag matches.
-A lane's list may hold a third entry: the pick for when both subscriptions are out - the OpenCode Go ladder
-(`argon`, `glmmax`, `muse`, `minimax`, ...; the key also works inside the Claude Code and Codex clients). Cards show
-it after the backup, and the handoff prompt names it too.
+can fill a known model later; an in-progress card shows it as a colored tag. App-only claims say
+`Model not recorded`; changing claimant clears a previous explicit model so it cannot be misattributed.
+The board no longer suggests a model for open cards (user, 2026-11-25); `models` in `projects.json` is unused.
 
 Close with `issue done E5 --note "plain outcome" --before "what was missing" --after "what now works"
 --evidence "measured results and report path"`. `Result:`, `Before:`, `After:` and `Evidence:` appear on the done

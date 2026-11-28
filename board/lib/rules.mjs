@@ -23,7 +23,7 @@ export function ruleCard (project, { lane = null, agentsFile = AGENTS_FILE } = {
   const out = ['---- rule card (re-read it at every claim; source: VN-Ports\\AGENTS.md) ----']
   const hard = section(md, 'Shared hard rules')
   out.push(hard ?? '(VN-Ports\\AGENTS.md not found - read the game\'s AGENTS.md/CLAUDE.md hard rules now)')
-  out.push('', 'While CLAIMED: keep the card live - `npm run issue -- progress <ID> --percent N "what you are doing, in plain words"` as it moves (the user reads this line), plus `npm run issue -- note <ID> "..."` at milestones. When waiting on a background job, the machine, or another ticket: progress says what you wait on, `npm run issue -- eta <ID> "<time left>"` gives fresh time left, and `npm run issue -- say` tells the channel. Refresh both when the wait moves. No update for 2 h shows "no update" on the board; a wait with no ETA, or an hour-old wait update, shows on the audit.')
+  out.push('', 'While CLAIMED: post `npm run issue -- progress <ID> --percent N "plain words"` only at claim, when blocked or waiting, and at done (user, 2026-11-07); small findings go in as `npm run issue -- note <ID> "..."`. When waiting on a background job, the machine, or another ticket: progress says what you wait on, `npm run issue -- eta <ID> "<time left>"` gives time left, and `npm run issue -- say` tells the channel once. No update for 8 h shows "no update" on the board; a wait with no ETA, or an hour-old wait update, shows on the audit.')
   const ask = section(md, 'Ask the user only for')
   if (ask) out.push('', `Ask the user only for: ${ask.replace(/\s*\n\s*/g, ' ')}`)
   if (project?.prompt?.rules) out.push('', fill(project.prompt.rules))

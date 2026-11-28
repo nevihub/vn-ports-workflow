@@ -75,7 +75,7 @@ export function kbFiles (projects) {
     let names = []
     try { names = readdirSync(docs).sort((a, b) => a.localeCompare(b)) } catch {}
     for (const f of names) {
-      if (/^(DECISIONS|BACKLOG|HISTORY|LESSONS|WORKFLOW|MOBILE.*|.*SPEC.*|COMMANDS)\.md$/i.test(f)) add(p.id, join(docs, f))
+      if (/^(DECISIONS|BACKLOG|DECISIONS-ARCHIVE|BACKLOG-ARCHIVE|HISTORY|LESSONS|WORKFLOW|MOBILE.*|.*SPEC.*|COMMANDS)\.md$/i.test(f)) add(p.id, join(docs, f))
     }
   }
   return rankKbFiles(files)
@@ -85,7 +85,7 @@ const kbRank = file => {
   const name = file.path.split(/[\\/]/).at(-1).toUpperCase()
   if (name === 'LESSONS.MD' || name === 'DECISIONS.MD') return 0
   if (file.label === 'vn-ports' || ['AGENTS.MD', 'CLAUDE.MD', 'HANDOFF.MD', 'STATUS.MD', 'README.MD'].includes(name)) return 1
-  if (name === 'BACKLOG.MD' || name === 'HISTORY.MD') return 4
+  if (['BACKLOG.MD', 'HISTORY.MD', 'BACKLOG-ARCHIVE.MD', 'DECISIONS-ARCHIVE.MD'].includes(name)) return 4
   if (file.label === 'knowledge') return 2
   return 3
 }
@@ -99,17 +99,22 @@ export function rankKbFiles (files) {
 }
 
 // Every query word must appear on the line (case-insensitive). Returns [{ label, path, line, text }].
-export function kbSearch (query, files, { limit = 60 } = {}) {
+// Default: every word must appear. With minMatch, a line needs that many of the words and the best lines come first
+// (`issue start` searches a ticket title this way, since titles rarely share every word with a lesson).
+export function kbSearch (query, files, { limit = 60, minMatch = 0 } = {}) {
   const words = String(query).toLowerCase().split(/\s+/).filter(Boolean)
   if (!words.length) return []
+  const need = minMatch > 0 ? Math.min(minMatch, words.length) : words.length
   const hits = []
   for (const f of files) {
     let lines
     try { lines = readFileSync(f.path, 'utf8').split(/\r?\n/) } catch { continue }
     lines.forEach((text, i) => {
       const low = text.toLowerCase()
-      if (words.every(w => low.includes(w))) hits.push({ label: f.label, path: f.path, line: i + 1, text: text.trim() })
+      const score = words.filter(w => low.includes(w)).length
+      if (score >= need) hits.push({ label: f.label, path: f.path, line: i + 1, text: text.trim(), score })
     })
   }
+  if (minMatch > 0) hits.sort((a, b) => b.score - a.score)
   return hits.slice(0, limit)
 }
