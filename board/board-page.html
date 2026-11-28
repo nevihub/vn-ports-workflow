@@ -16,8 +16,6 @@ body { margin: 0; font: 14px/1.5 system-ui, "Segoe UI", sans-serif; background: 
 .completion p, .recovery p { margin: 4px 0 }
 .recovery { border-left-color: var(--u) }
 .review-signal { color: var(--u) }
-.recovery-link { padding: 8px 0; cursor: pointer; border-top: 1px solid var(--border) }
-.recovery-link:hover { color: var(--s) }
 .m-unknown { color: var(--muted) }
 a { color: var(--s) }
 header { padding: 14px 22px 10px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--bg); z-index: 5 }
@@ -96,9 +94,6 @@ h1 { margin: 0; font-size: 18px }
 .tc.blocked { color: var(--bad); border-color: var(--bad) } .tc.blocked::before { content: '! ' }
 .tc.lane-U:not(.done) { color: var(--u); border-color: var(--u); border-style: dashed }
 .tc.missing { text-decoration: line-through }
-.combos { list-style: none; margin: 8px 0 0; padding: 0 }
-.combos li { font-size: 13px; margin: 5px 0 }
-.csize { display: inline-block; min-width: 64px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em }
 .hday { margin: 14px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted) }
 .hlist { list-style: none; margin: 0; padding: 0 }
 .hlist li { display: flex; gap: 10px; align-items: baseline; padding: 4px 0; border-bottom: 1px solid rgba(48,54,61,.5); font-size: 13px }
@@ -150,19 +145,7 @@ h1 { margin: 0; font-size: 18px }
 .chip.ready { color: var(--ok); border-color: var(--ok) }
 .chip.ready.top { background: color-mix(in srgb, var(--ok) 18%, transparent) }
 .chip.needs { color: var(--muted); border-style: dashed }
-.attn { list-style: none; padding: 0; margin: 0; font-size: 13px }
-.attn li { padding: 5px 0; border-top: 1px solid var(--border); display: flex; gap: 8px; align-items: baseline }
-.attn li:first-child { border-top: 0 }
-.attn .lv { flex: none; font-size: 11px; border: 1px solid var(--border); border-radius: 10px; padding: 0 7px }
-.attn .lv.fix { color: var(--bad); border-color: var(--bad) } .attn .lv.check { color: var(--u); border-color: var(--u) } .attn .lv.info { color: var(--muted) }
-.attn code { font-size: 11px; color: var(--muted); display: block; overflow-wrap: anywhere }
-.attn .tx { min-width: 0; overflow-wrap: anywhere }
-.lessons { list-style: none; padding: 0; margin: 0; font-size: 13px }
-.lessons li { padding: 6px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere }
-.lessons li:first-child { border-top: 0 }
-.lessons .lp { color: var(--muted); font-size: 11px; margin-right: 6px }
 .game .attnline { font-size: 12px; margin: 6px 0 0; color: var(--muted) }
-.game .attnline b.fix { color: var(--bad) }
 .msgs { list-style: none; padding: 0; margin: 0; font-size: 13px }
 .msgs li { padding: 6px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere }
 .msgs li:first-child { border-top: 0 }
@@ -243,7 +226,6 @@ footer { padding: 0 22px 26px; color: var(--muted); font-size: 12px }
   <nav class="subtabs" id="vtabs" hidden>
     <button class="tab" data-v="picture">Big picture</button>
     <button class="tab" data-v="tickets">Tickets</button>
-    <button class="tab" data-v="maintainer">Maintainer</button>
   </nav>
   <div class="hrow2">
     <span><span id="dot" class="dot off"></span><span id="ago">connecting...</span></span>
@@ -282,8 +264,6 @@ const snapshot = window.__BOARD__ ?? null
 const liveMode = !snapshot
 
 let projects = []          // overview rows
-let lessons = []           // recent cross-port lessons (knowledge/LESSONS.md)
-let messages = []          // newest agent-channel messages across every game
 let data = null            // the selected project's data
 const seen = new Map()
 let first = true
@@ -293,12 +273,12 @@ let route = { p: 'all', v: 'picture' }
 
 const readRoute = () => {
   const h = new URLSearchParams(location.hash.replace(/^#/, ''))
-  route = { p: h.get('p') || 'all', v: h.get('v') === 'tickets' ? 'tickets' : (h.get('v') === 'maintainer' ? 'maintainer' : 'picture') }
+  route = { p: h.get('p') || 'all', v: h.get('v') === 'tickets' ? 'tickets' : 'picture' }
 }
 const go = (p, v) => {
   const h = new URLSearchParams()
   if (p && p !== 'all') h.set('p', p)
-  if (v === 'tickets' || v === 'maintainer') h.set('v', v)
+  if (v === 'tickets') h.set('v', v)
   location.hash = h.toString()
 }
 
@@ -531,63 +511,21 @@ function renderOverview () {
       <h2>${esc(p.name)}</h2><p class="full">${esc(p.full ?? '')}</p>
       <div class="big">${pctBar(p.overall, p.playable?.yes && p.overall >= 100)}<span class="pctbig">${p.overall ?? '?'}%</span></div>
       <p class="now">${playBadge(p.playable)}${live}${src}</p>${now}${lp}
-      ${p.hasLedger ? `<p class="counts">${counts(p.summary)}</p>` : ''}
-      ${p.hasLedger ? `<p class="attnline">${p.attention ? `<b class="fix">${p.attention} need${p.attention === 1 ? 's' : ''} attention</b>` : 'nothing needs attention'} · ${p.ready} ready to start</p>` : ''}
-      ${p.hasLedger && p.maintainer ? `<p class="attnline">maintainer: ${p.maintainer.merge ? `<b>${p.maintainer.merge} to merge</b>` : 'nothing waiting'}${p.maintainer.lastSweepAt ? ` · sweep ${ago(p.maintainer.lastSweepAt)}` : ''}</p>` : ''}</article>`
-  }).join('')}</div>${messagesHtml(messages, 'Agent channel (all games)', true)}${lessonsHtml()}`
+      ${p.hasLedger && p.summary?.user ? `<p class="counts"><b>${p.summary.user} waiting on you</b></p>` : ''}
+      ${p.hasLedger ? `<p class="attnline">${p.ready} ready to start</p>` : ''}</article>`
+  }).join('')}</div>`
 }
 
-const lessonsHtml = () => !lessons.length ? '' : `<div class="box" style="margin-top:18px"><h3>Lessons from every port</h3>
-  <ul class="lessons">${lessons.slice(0, 15).map(l => `<li><span class="lp">${esc(l.date)} · ${esc(l.project)}${l.tags.length ? ` · ${esc(l.tags.join(', '))}` : ''}</span>${esc(l.text)}</li>`).join('')}</ul>
-  <p class="note">Agents add these with <code>npm run issue -- learn "..."</code>; every agent reads them before solving a problem.</p></div>`
 const messagesHtml = (list, title, withGame) => !list?.length ? '' : `<div class="box" style="margin-top:18px"><h3>${esc(title)}</h3>
   <ul class="msgs">${list.slice(0, 15).map(m => `<li><span class="mm">${esc(fmtWhen(m.at) ?? '')}${withGame || m.channel === 'all' ? ` · ${esc(m.channel === 'all' ? 'all ports' : m.channel)}` : ''} · ${esc(m.by)}</span><span class="mk ${esc(m.kind)}">${esc(m.kind)}</span>${m.ticket ? `<span class="tc" data-id="${esc(m.ticket)}">${esc(m.ticket)}</span> ` : ''}${esc(m.text)}</li>`).join('')}</ul>
   <p class="note">Agents leave these for each other while they work in parallel (<code>npm run issue -- say / inbox</code>). They are notes, not orders - only you give orders.</p></div>`
-const LEVEL = { fix: 'fix', check: 'check', info: 'tidy' }
-const attentionHtml = d => {
-  const list = d.attention ?? []
-  if (!d.hasLedger) return ''
-  const main = list.filter(f => f.level !== 'info'), tidy = list.filter(f => f.level === 'info')
-  const li = f => `<li><span class="lv ${esc(f.level)}">${LEVEL[f.level]}</span><span class="tx">${f.id ? `<span class="tc" data-id="${esc(f.id)}">${esc(f.id)}</span> ` : ''}${esc(f.text)}${f.suggest ? `<code>${esc(f.suggest)}</code>` : ''}</span></li>`
-  return `<div class="box" style="margin-top:18px"><h3>Needs attention</h3>
-    ${main.length ? `<ul class="attn">${main.map(li).join('')}</ul>` : '<p class="note" style="margin:0">Nothing - the tickets agree with each other.</p>'}
-    ${tidy.length ? `<details><summary class="note">${tidy.length} small tidy-up${tidy.length === 1 ? '' : 's'}</summary><ul class="attn">${tidy.map(li).join('')}</ul></details>` : ''}
-    <p class="note">The audit only reports; the agent working on the game applies it (<code>npm run issue -- audit</code>).</p></div>`
-}
-
-// Best order to run the work: finish what's claimed, then start what's ready, then what's queued behind them.
-const orderBox = d => {
-  if (!d.order) return ''
-  const chip = id => `<span class="tc" data-id="${esc(id)}">${esc(id)}</span>`
-  const body = !d.order.length
-    ? '<p class="note">Nothing left to order - everything is done, stuck or waiting on you.</p>'
-    : `<ol style="margin:8px 0 0;padding-left:22px">${d.order.map(s => `<li style="margin:5px 0"><b>${esc(s.action)} ${chip(s.id)}</b> <span class="muted">${esc(s.why)}</span></li>`).join('')}</ol>`
-  return `<div class="box" style="margin-top:18px"><h3>Best order to run <span class="count">${d.order.length}</span></h3>${body}</div>`
-}
-
-// What can run at the same time: one ticket per folder (lane) per line; same-folder extras need their own worktree.
-const combosBox = d => {
-  if (!d.ready) return ''
-  const chip = id => `<span class="tc" data-id="${esc(id)}">${esc(id)}</span>`
-  const cb = d.combos ?? { combos: [], moreByLane: [] }
-  const body = !d.ready.length
-    ? '<p class="note">Nothing can start right now - everything else is claimed, stuck or waiting on you.</p>'
-    : cb.combos.length
-      ? `<p class="note">Each line is a full team (one writer per folder). <b>*</b> = same folder as another pick - give it its own worktree and branch. 2-4 sessions is this machine's budget.</p>
-        <ul class="combos">${cb.combos.map(c => `<li><span class="csize">${c.size} agents</span>${c.ids.map(id => chip(id) + (c.needsWorktree.includes(id) ? '<b title="same folder as another pick - needs its own worktree + branch"> *</b>' : '')).join(' + ')}</li>`).join('')}</ul>
-        ${cb.moreByLane.length ? `<p class="note">Also ready in the same folders (own checkout each): ${cb.moreByLane.map(g => `${g.ids.map(chip).join(' ')} (${esc(g.lane)})`).join(' · ')}</p>` : ''}
-        <p class="note">Ready to start: ${d.ready.slice(0, 8).map(chip).join(' ')}${d.ready.length > 8 ? ` +${d.ready.length - 8} more` : ''}</p>`
-      : `<p class="note">Ready to start: ${d.ready.map(chip).join(' ')} - not enough for parallel work yet.</p>`
-  return `<div class="box" style="margin-top:18px"><h3>What to run together <span class="count">${d.ready.length}</span></h3>${body}</div>`
-}
-
 function renderPicture (d) {
   const tl = d.timeline
   const view = document.getElementById('view')
   if (!tl) {
     view.innerHTML = `<div class="box"><h3>No timeline yet</h3><p>This game's ledger has no <code>## Timeline</code> section,
       so there are no stages to draw. Agents: add stage items <code>### [S0] ...</code> with <code>Tickets:</code> and
-      <code>Weight:</code> lines (see the board's README).</p></div>` + attentionHtml(d) + historyHtml(d)
+      <code>Weight:</code> lines (see the board's README).</p></div>` + historyHtml(d)
     return
   }
   const pl = d.playable
@@ -616,20 +554,9 @@ function renderPicture (d) {
         ${unplaced}</div>
       <div class="box"><h3>Can I play it?</h3>${playBadge(pl)}${need}</div>
     </div>
-    ${orderBox(d)}
-    ${combosBox(d)}
-    ${attentionHtml(d)}
-    ${recoveryBox(d)}
-    ${messagesHtml(d.messages, 'Agent channel', false)}
     <div class="box" style="margin-top:18px"><h3>Stages, start to finish</h3><div class="track">${stages}</div>
       <p class="note">Dates come from finished and claimed tickets; future stages show only their order (no guessed dates).</p></div>
     ${historyHtml(d)}`
-}
-
-function recoveryBox (d) {
-  const plans = d.recovery ?? []
-  if (!plans.length) return ''
-  return `<div class="box" style="margin-top:18px"><h3>Ways forward for stuck cards</h3><p class="note">Check related work and new lessons before retrying. An agent verifies each lead, then reopens the card when the blocker is resolved.</p>${plans.map(p => `<div data-id="${esc(p.id)}" class="recovery-link"><b>${esc(p.id)}</b> ${esc(p.unblock)}${p.signals.length ? ' <span class="chip ready">review needed</span>' : ''}</div>`).join('')}</div>`
 }
 
 function historyHtml (d) {
@@ -640,8 +567,8 @@ function historyHtml (d) {
     if (!groups.length || groups[groups.length - 1].day !== day) groups.push({ day, list: [] })
     groups[groups.length - 1].list.push(e)
   }
-  return `<div class="box" style="margin-top:18px"><h3>What happened when</h3>${groups.map(g => `<p class="hday">${esc(g.day)}</p><ul class="hlist">${g.list.map(e =>
-    `<li class="kind-${esc(e.kind)}"><span class="ht">${e.timed ? esc(fmtTime(e.at)) : ''}</span><span class="hid" data-id="${esc(e.id)}"><span class="dotlane lane-${esc(e.lane)}"></span>${esc(e.id)}</span><span class="htext" title="${esc(e.text)}">${esc(e.text)}</span></li>`).join('')}</ul>`).join('')}</div>`
+  return `<details class="box" style="margin-top:18px"><summary><h3 style="display:inline">What happened when</h3></summary>${groups.map(g => `<p class="hday">${esc(g.day)}</p><ul class="hlist">${g.list.map(e =>
+    `<li class="kind-${esc(e.kind)}"><span class="ht">${e.timed ? esc(fmtTime(e.at)) : ''}</span><span class="hid" data-id="${esc(e.id)}"><span class="dotlane lane-${esc(e.lane)}"></span>${esc(e.id)}</span><span class="htext" title="${esc(e.text)}">${esc(e.text)}</span></li>`).join('')}</ul>`).join('')}</details>`
 }
 
 function renderTickets (d) {
@@ -669,46 +596,6 @@ function renderTickets (d) {
   applyFilter()
 }
 
-function renderMaintainer (d) {
-  const m = d.maintainer ?? { mergeQueue: [], ghosts: [], stale: [], thinking: [], lastSweepAt: null, dirty: { count: 0, lines: [] }, worktrees: [] }
-  const view = document.getElementById('view')
-  const sweepLine = m.lastSweepAt ? `last sweep ${esc(ago(m.lastSweepAt))} (${esc(fmtWhen(m.lastSweepAt))})` : 'no sweep posted yet'
-  const think = m.thinking.length
-    ? `<ul class="msgs">${m.thinking.map(t => `<li><span class="mm">${esc(fmtWhen(t.at) ?? '')} · ${esc(t.by)}</span><span class="mk ${esc(t.kind)}">${esc(t.kind)}</span>${t.ticket ? `<span class="tc" data-id="${esc(t.ticket)}">${esc(t.ticket)}</span> ` : ''}${esc(t.text)}</li>`).join('')}</ul>`
-    : '<p class="note">Nothing posted yet - run the sweep and it will think out loud here.</p>'
-  const mq = m.mergeQueue.length
-    ? `<ul class="need">${m.mergeQueue.map(q => `<li data-id="${esc(q.id)}"><b>${esc(q.id)}</b> <span class="muted">${esc(q.worktree ?? 'a worktree')}${q.branch ? ` · ${esc(q.branch)}` : ''}</span></li>`).join('')}</ul>`
-    : '<p class="note">Nothing waiting - every finished ticket is merged.</p>'
-  const ghosts = m.ghosts.length
-    ? `<ul class="need">${m.ghosts.map(g => `<li data-id="${esc(g.id)}"><b>${esc(g.id)}</b> <span class="muted">only in ${esc(g.worktree ?? 'a worktree')} (${esc(g.state ?? '?')})</span></li>`).join('')}</ul>`
-    : ''
-  const dirt = m.dirty.count
-    ? `<p class="note">${m.dirty.count} changed path${m.dirty.count === 1 ? '' : 's'} in the main checkout:</p><ul class="attn">${m.dirty.lines.map(l => `<li><span class="tx"><code>${esc(l)}</code></span></li>`).join('')}</ul>`
-    : '<p class="note">Main checkout is clean.</p>'
-  const stale = m.stale.length
-    ? `<ul class="need">${m.stale.map(s => `<li data-id="${esc(s.id)}"><b>${esc(s.id)}</b> <span class="muted">no update for ${esc(String(s.staleHours))}h · ${esc(s.owner ?? 'someone')}</span></li>`).join('')}</ul>`
-    : '<p class="note">Nobody has gone quiet.</p>'
-  view.innerHTML = `
-    <div class="summary">
-      <div class="box"><h3><span class="dot on"></span>Maintainer is watching</h3>
-        <p class="note">${esc(sweepLine)} · ${m.worktrees.length} other checkout${m.worktrees.length === 1 ? '' : 's'}${m.worktrees.length ? `: ${esc(m.worktrees.slice(0, 6).join(', '))}${m.worktrees.length > 6 ? ` +${m.worktrees.length - 6} more` : ''}` : ''}.</p>
-        ${think}</div>
-      <div class="box"><h3>Merge queue <span class="count">${m.mergeQueue.length}</span></h3>${mq}
-        <p class="note">Finished in a worktree but not merged here. The integrator decides merges - the maintainer only reports.</p></div>
-    </div>
-    ${m.ghosts.length ? `<div class="box" style="margin-bottom:18px"><h3>Ghost tickets <span class="count">${m.ghosts.length}</span></h3>${ghosts}
-      <p class="note">These exist only in a worktree (never filed here). Renumber or file them before merging.</p></div>` : ''}
-    <div class="summary">
-      <div class="box"><h3>Main checkout</h3>${dirt}</div>
-      <div class="box"><h3>Quiet agents <span class="count">${m.stale.length}</span></h3>${stale}</div>
-    </div>
-    <div class="box"><h3>Run the sweep</h3>
-      <p class="note">The sweep is read-only; <code>--post</code> sends one short note per game to the agent channel.</p>
-      <p class="note"><code>npm run maintainer-sweep -- --project all</code> (dry run, from the board folder) ·
-      <code>--post --by "maintainer spark"</code> to post.</p></div>
-    ${messagesHtml(d.messages, 'Agent channel', false)}`
-}
-
 function renderProject (d) {
   data = d
   const site = d.live ? ` - live at <a href="${esc(d.live)}" target="_blank" rel="noopener">${esc(d.live.replace(/^https:\/\//, '').replace(/\/$/, ''))}</a>` : (d.localPlay ? ` - ${esc(d.localPlay)}` : '')
@@ -717,7 +604,6 @@ function renderProject (d) {
   const legend = Object.entries(d.lanes ?? {}).map(([k, v]) => `<li><span class="dotlane lane-${esc(k)}"></span><b>${esc(v[0])}</b> - ${esc(v[1])}</li>`).join('')
   document.getElementById('lanelegend').innerHTML = legend
   if (route.v === 'tickets') renderTickets(d)
-  else if (route.v === 'maintainer') renderMaintainer(d)
   else renderPicture(d)
   for (const it of d.items) seen.set(it.id, it.v)
   first = false
@@ -827,8 +713,6 @@ const tick = async () => {
       lastReload = Date.now(); location.reload(); return
     }
     projects = ov.projects
-    lessons = ov.lessons ?? []
-    messages = ov.messages ?? []
     if (route.p !== 'all' && !projects.some(p => p.id === route.p)) route.p = 'all'
     if (route.p !== 'all') data = await (await fetch(`/data.json?p=${encodeURIComponent(route.p)}`, { cache: 'no-store' })).json()
     lastGot = Date.now()
@@ -853,8 +737,6 @@ setInterval(() => {
 readRoute()
 if (snapshot) {
   projects = snapshot.projects
-  lessons = snapshot.lessons ?? []
-  messages = snapshot.messages ?? []
   data = snapshot.data[route.p] ?? null
   lastGot = Date.now()
   render(true)
