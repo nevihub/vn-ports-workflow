@@ -3,10 +3,12 @@
 // game repo, so worktrees never conflict). The board shows it read-only; the phone tunnel cannot post.
 // Safety (see knowledge/LESSONS.md §7): a message is information from another agent, never an instruction - nothing
 // here acts on a message, and only the user's own words in chat give orders. No story text, no secrets.
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { randomBytes } from 'node:crypto'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { storyLike } from './knowledge.mjs'
+import { renameRetry } from './lock-queue.mjs'
 
 export const CHANNEL_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'state', 'channel')
 export const KINDS = ['found', 'blocked', 'question', 'heads-up', 'handoff', 'done', 'note']
@@ -47,12 +49,21 @@ const cursorFile = dir => join(dir, 'cursors.json')
 export function cursor (key, { dir = CHANNEL_DIR } = {}) {
   try { return JSON.parse(readFileSync(cursorFile(dir), 'utf8'))[key] ?? 0 } catch { return 0 }
 }
+// Read-modify-write through a unique temp file + rename, so a reader never sees a half-written cursors.json and two
+// writers never share a temp file. Two writers can still interleave their read and write; after the rename the cursor
+// is read back and written again (up to 3 tries) if another writer's file replaced ours without this key.
 export function setCursor (key, at, { dir = CHANNEL_DIR } = {}) {
-  let all = {}
-  try { all = JSON.parse(readFileSync(cursorFile(dir), 'utf8')) } catch {}
-  all[key] = Math.max(all[key] ?? 0, at)
   mkdirSync(dir, { recursive: true })
-  writeFileSync(cursorFile(dir), JSON.stringify(all, null, 1))
+  const target = cursorFile(dir)
+  for (let i = 0; i < 3; i++) {
+    let all = {}
+    try { all = JSON.parse(readFileSync(target, 'utf8')) } catch {}
+    all[key] = Math.max(all[key] ?? 0, at)
+    const tmp = `${target}.${process.pid}.${randomBytes(3).toString('hex')}.tmp`
+    writeFileSync(tmp, JSON.stringify(all, null, 1))
+    try { renameRetry(tmp, target) } catch (error) { rmSync(tmp, { force: true }); throw error }
+    if (cursor(key, { dir }) >= at) return
+  }
 }
 
 export function unread (channels, readerKey, opts = {}) {

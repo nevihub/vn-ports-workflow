@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { agentBlock, agentKey, appendNote, insertItem, parse, rankNext, setFields, setNeeds, setProgress, setRating, setStatus, suggestCombos, suggestOrder } from '../lib/backlog.mjs'
+import { agentBlock, agentKey, appendNote, archiveDecisions, archiveNotes, insertItem, parse, rankNext, setFields, setNeeds, setProgress, setRating, setStatus, suggestCombos, suggestOrder } from '../lib/backlog.mjs'
 import { audit } from '../lib/audit.mjs'
 import { appendLesson, kbFiles, kbSearch, rankKbFiles, recentLessons, storyLike } from '../lib/knowledge.mjs'
 
@@ -231,15 +231,15 @@ test('audit: unblocked, prose deps, ripples, stale claims, timeline shape, hygie
   assert.ok(audit(parse('x'), { md: 'a\bb\r\n' }).some(x => x.code === 'control-chars'))
 })
 
-test('audit: a recent progress update resets the stale-claim clock (2 h bar)', () => {
+test('audit: a recent progress update resets the stale-claim clock (8 h bar)', () => {
   const prog = '2026-10-17T11:30:00.000Z'
   const freshMd = `### [E1] x\nStatus: CLAIMED by codex wt-x, 2026-10-10 08:00\nProgress: 50% - halfway\nProgressAt: ${prog}\n`
   const freshNow = Date.parse(prog) + 30 * 60_000
   assert.ok(!audit(parse(freshMd), { md: freshMd, now: freshNow }).some(x => x.code === 'stale-claim'), 'progress 30 min ago is fresh')
   const oldProg = '2026-10-17T08:00:00.000Z'
   const oldMd = `### [E1] x\nStatus: CLAIMED by codex wt-x, 2026-10-10 08:00\nProgress: 50% - halfway\nProgressAt: ${oldProg}\n`
-  const oldNow = Date.parse(oldProg) + 3.5 * 3600_000
-  assert.ok(audit(parse(oldMd), { md: oldMd, now: oldNow }).some(x => x.code === 'stale-claim'), 'progress 3.5 h ago is stale at the 2 h bar')
+  const oldNow = Date.parse(oldProg) + 9.5 * 3600_000
+  assert.ok(audit(parse(oldMd), { md: oldMd, now: oldNow }).some(x => x.code === 'stale-claim'), 'progress 9.5 h ago is stale at the 8 h bar')
 })
 
 test('writers: setProgress stamps ProgressAt when given, parses back, stays LF', () => {
@@ -351,4 +351,43 @@ test('the CLI edits the ledger of the checkout given by --root, claims are guard
   assert.equal(items.find(i => i.id === 'E2').state, 'done')
   assert.equal(items.find(i => i.id === 'E4').state, 'dropped')
   assert.ok(!/\d{4}-\d{2}-\d{2} \d{2}:\d{2} 2026-10-18/.test(items.find(i => i.id === 'E3').notes[0]), 'no doubled date')
+})
+
+test('archive moves only old closed notes and old dated decisions; every ticket field stays', () => {
+  const md = ['# L', '', '## Lane E', '',
+    '### [E1] Old done', 'Status: DONE 2026-11-01 10:00, abc1234 - ok', 'Gate: g1', 'Notes:', '- 2026-10-31 a: one', '  more', '- 2026-11-01 b: two', '',
+    '### [E2] Recent done', 'Status: DONE 2026-11-20 - ok', 'Notes:', '- 2026-11-20 c: three', '',
+    '### [E3] Open', 'Status: OPEN', 'Needs: E1', 'Notes:', '- 2026-10-01 d: four', ''].join('\n')
+  const a = archiveNotes(md, '', '2026-11-10')
+  assert.equal(a.moved, 1)
+  const before = parse(md), after = parse(a.md)
+  assert.equal(after.length, before.length)
+  for (const [x, y] of before.map((it, i) => [it, after[i]])) {
+    for (const k of ['id', 'state', 'date', 'commit', 'gate', 'needs']) assert.deepEqual(y[k], x[k])
+  }
+  assert.deepEqual(after[0].notes, [])
+  assert.deepEqual(after[1].notes, before[1].notes)
+  assert.deepEqual(after[2].notes, before[2].notes)
+  assert.match(a.archive, /### \[E1\] Old done\nNotes:\n- 2026-10-31 a: one\n {2}more\n- 2026-11-01 b: two\n/)
+  assert.match(a.md, /Gate: g1\n\n### \[E2\]/)
+  const again = archiveNotes(md.replace('- 2026-11-01 b: two', '- 2026-11-01 b: two\n- 2026-11-02 e: five'), a.archive, '2026-11-10')
+  assert.equal((again.archive.match(/### \[E1\]/g) ?? []).length, 1)
+  assert.match(again.archive, /b: two\n- 2026-11-01 a: one|b: two\n(?:.*\n)*- 2026-11-02 e: five/)
+
+  const dec = ['# Decisions (G)', '', 'Each entry: x.', '', '## 2026-11-20 - new', 'a', '', '## E9: undated', 'b', '', '## 2026-11-02 - old', 'c', ''].join('\n')
+  const d = archiveDecisions(dec, '', '2026-11-10')
+  assert.equal(d.moved, 1)
+  assert.match(d.md, /Each entry: x\.\nOlder entries: `docs\/DECISIONS-ARCHIVE\.md`/)
+  assert.match(d.md, /## 2026-11-20 - new\na\n\n## E9: undated\nb\n/)
+  assert.doesNotMatch(d.md, /old/)
+  assert.match(d.archive, /^# Decisions archive \(G\)\n(?:.*\n)*## 2026-11-02 - old\nc\n$/)
+  assert.equal(archiveDecisions(d.md, d.archive, '2026-11-10').moved, 0)
+})
+
+test('kb searches and ranks the archive files with the history files', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'kb-arch-'))
+  const files = ['BACKLOG-ARCHIVE.md', 'DECISIONS.md', 'DECISIONS-ARCHIVE.md'].map(name => {
+    const path = join(dir, name); writeFileSync(path, `${name} archivedterm\n`); return { label: 'game', path }
+  })
+  assert.deepEqual(rankKbFiles(files).map(f => f.path.slice(dir.length + 1)), ['DECISIONS.md', 'BACKLOG-ARCHIVE.md', 'DECISIONS-ARCHIVE.md'])
 })

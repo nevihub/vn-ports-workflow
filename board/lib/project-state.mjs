@@ -6,6 +6,7 @@ import { elsewhereClaims, timeline } from './ledger.mjs'
 import { parsedLedger } from './ledger-cache.mjs'
 import { dirtyCheckout, gitStatus } from './maintainer.mjs'
 import { recoveryCards, recoveryFindings } from './recovery.mjs'
+import { leaseHours } from './lease.mjs'
 import { oracleFindings } from './oracles.mjs'
 import { worktrees } from './worktrees.mjs'
 
@@ -38,7 +39,26 @@ export function projectGoal (state, { laneOrder = Object.keys(state.project?.lan
 
 // A non-U card can still wait on the user (a re-lock, an approval, a used-up model quota). Those hide in Unblock/Eta/
 // Status text, so a goal loop never saw them and kept re-checking blocked cards instead of asking.
-const ASKS_USER = /\b(user|owner)[- ]only\b|--by user|\boracle-lock\b|\bquota\b|usage limits?\b|\b(user|owner) (approval|approves|reviews|decides|re-?locks?|runs|must)\b|^(the )?(user|owner)\b/i
+const ASKS_USER = /\b(user|owner)[- ]only\b|--by user|\boracle-lock\b|\bquota\b|usage limits?\b|\b(user|owner) (approval|approves|reviews|decides|re-?locks?|runs|must)\b|^(the )?(user|owner)\b|\bwait(s|ing)? (on|for) (the )?(user|owner|you)\b/i
+// A claimed card is waiting, not working, when a Needs ticket is not done yet or its progress says "waiting on/for X".
+const WAITS_ON = /\bwait(?:s|ing)?\s+(?:on|for)\s+([^.;:]+)/i
+
+// Per claimed card: { on: what it waits for, user: true when that is the user }. Used by the board's columns.
+export function waitStates (items) {
+  const byId = new Map(items.map(i => [i.id, i]))
+  const out = new Map()
+  for (const i of items) {
+    if (i.state !== 'claimed') continue
+    const text = i.doing ?? i.progress ?? ''
+    const user = [i.unblock, i.eta, i.doing, i.progress].some(t => t && ASKS_USER.test(t))
+    const pending = (i.needs ?? []).filter(n => byId.get(n) && !['done', 'dropped'].includes(byId.get(n).state))
+    const said = text.match(WAITS_ON)?.[1]?.trim()
+    if (user) out.set(i.id, { on: 'you', user: true })
+    else if (pending.length) out.set(i.id, { on: pending.join(', '), user: false })
+    else if (said) out.set(i.id, { on: said.length > 60 ? `${said.slice(0, 57)}...` : said, user: false })
+  }
+  return out
+}
 
 export function userAsks (items) {
   const open = i => i.state !== 'done' && i.state !== 'dropped'
@@ -51,7 +71,7 @@ export function userAsks (items) {
       ;(wait.length ? later : now).push({ id: i.id, ask: i.plain ?? i.title, after: wait })
       continue
     }
-    const why = [i.unblock, i.eta, i.reason].find(t => t && ASKS_USER.test(t))
+    const why = [i.unblock, i.eta, i.reason, i.state === 'claimed' ? i.doing : null].find(t => t && ASKS_USER.test(t))
     if (why) now.push({ id: i.id, ask: why })
   }
   return { now, later }
@@ -92,11 +112,11 @@ export function formatGoal (goal, { handoff = 'HANDOFF.md' } = {}) {
   return lines.join('\n')
 }
 
-export function completeAudit (state, { project = state.project, messages = [], lessons = [], now = state.now ?? Date.now(), includeOracles = true, oracleFile } = {}) {
+export function completeAudit (state, { project = state.project, messages = [], lessons = [], now = state.now ?? Date.now(), includeOracles = true, oracleFile, oracleFindingsOverride } = {}) {
   const plans = recoveryCards(state.effective, { messages, lessons, now })
   const findings = [
-    ...(includeOracles ? oracleFindings(project, { now, file: oracleFile }) : []),
-    ...audit(state.items, { md: state.md, elsewhere: state.claims, ghosts: state.ghosts, now }),
+    ...(includeOracles ? (oracleFindingsOverride ?? oracleFindings(project, { now, file: oracleFile })) : []),
+    ...audit(state.items, { md: state.md, elsewhere: state.claims, ghosts: state.ghosts, now, staleHours: leaseHours(project) }),
     ...currentStateFindings(project, { root: state.root }),
     ...recoveryFindings(plans),
   ].sort((a, b) => (levelRank[a.level] ?? 99) - (levelRank[b.level] ?? 99))

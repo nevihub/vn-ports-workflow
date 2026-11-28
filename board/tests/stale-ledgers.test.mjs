@@ -50,3 +50,12 @@ test('recovery: finished prerequisites stop asking for a review once one postdat
   assert.ok(signals('2026-10-09T00:00:00.000Z').some(s => /prerequisites are finished/.test(s)), 'reviewed before E1 finished')
   assert.ok(!signals('2026-10-11T00:00:00.000Z').some(s => /prerequisites are finished/.test(s)), 'reviewed after E1 finished')
 })
+
+test('elsewhereClaims: a claim copied in from another checkout does not belong to the worktree', () => {
+  const main = parse('### [E39] t\nStatus: OPEN\n')
+  const old = '### [E39] t\nStatus: CLAIMED by claude-haiku /w/mahoyo-e39-ds, 2026-11-07 21:23\n'
+  const mine = '### [E39] t\nStatus: CLAIMED by claude /w/mahoyo-e38-claude, 2026-11-08 00:22\n'
+  const { claims } = elsewhereClaims(main, [{ name: 'mahoyo-w4-pi', dir: '/w/mahoyo-w4-pi', md: old },
+    { name: 'mahoyo-e38-claude', dir: '\\w\\mahoyo-e38-claude\\', md: mine }])
+  assert.equal(claims.get('E39').worktree, 'mahoyo-e38-claude')
+})

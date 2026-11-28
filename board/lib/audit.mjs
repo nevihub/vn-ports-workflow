@@ -4,9 +4,10 @@
 //   level 'fix'   - the ledger is wrong or something is ready to move (apply the suggestion)
 //   level 'check' - a ripple to look at: something it depends on changed, or a claim went quiet
 //   level 'info'  - tidy-ups
-import { isStage, lastNoteAt, timeline } from './ledger.mjs'
+import { isStage, timeline } from './ledger.mjs'
+import { DEFAULT_LEASE_HOURS, lastSignOfLife, staleClaim } from './lease.mjs'
+import { premiseState } from './premise.mjs'
 
-const STALE_HOURS = 2
 const RECENT_HOURS = 24
 const at = (date, time) => (date ? Date.parse(`${date}T${time ?? '00:00'}:00`) : null)
 const ID_RE = /\b([A-Z]{1,2}\d+)\b/g
@@ -16,7 +17,7 @@ const PROSE_DEP = /\b(?:after|needs|blocked by|depends on|follows|once|waits? (?
 const WAIT_RE = /\b(waiting|waits?|queued?|queue|holding|paused?|background|machine|checkpoint)\b/i
 
 export function audit (items, { md = '', now = Date.now(), elsewhere = new Map(), ghosts = [], porcelain = '',
-  staleHours = STALE_HOURS, recentHours = RECENT_HOURS } = {}) {
+  staleHours = DEFAULT_LEASE_HOURS, recentHours = RECENT_HOURS } = {}) {
   const out = []
   const add = (level, code, id, text, suggest = null) => out.push({ level, code, id, text, suggest })
   const tickets = items.filter(i => !isStage(i))
@@ -48,22 +49,25 @@ export function audit (items, { md = '', now = Date.now(), elsewhere = new Map()
     }
   }
   // Cycles (each reported once, from its smallest id).
+  // 3-colour DFS (O(V+E)): 1 = on the current path, 2 = fully explored. A back edge to a path node closes a cycle.
   const seen = new Set()
-  for (const it of tickets) {
-    const path = []
-    const walk = id => {
-      if (path.includes(id)) {
-        const cyc = path.slice(path.indexOf(id))
-        const key = [...cyc].sort().join(',')
-        if (!seen.has(key)) { seen.add(key); add('fix', 'needs-cycle', cyc[0], `dependency loop: ${[...cyc, id].join(' -> ')}`) }
-        return
-      }
-      path.push(id)
-      for (const n of byId.get(id)?.needs ?? []) walk(n)
-      path.pop()
+  const colour = new Map()
+  const path = []
+  const walk = id => {
+    if (colour.get(id) === 2) return
+    if (colour.get(id) === 1) {
+      const cyc = path.slice(path.indexOf(id))
+      const key = [...cyc].sort().join(',')
+      if (!seen.has(key)) { seen.add(key); add('fix', 'needs-cycle', cyc[0], `dependency loop: ${[...cyc, id].join(' -> ')}`) }
+      return
     }
-    walk(it.id)
+    colour.set(id, 1)
+    path.push(id)
+    for (const n of byId.get(id)?.needs ?? []) walk(n)
+    path.pop()
+    colour.set(id, 2)
   }
+  for (const it of tickets) walk(it.id)
 
   // Ripples: tickets finished recently -> who depends on them and who shares their stage.
   // Stage mates are grouped: one finding per stage (not one per finished ticket) so a busy
@@ -99,15 +103,15 @@ export function audit (items, { md = '', now = Date.now(), elsewhere = new Map()
   // Claims.
   for (const it of tickets) {
     if (it.state !== 'claimed') continue
-    const progAt = Date.parse(it.progressAt ?? '')
-    const last = Math.max(at(it.date, it.time) ?? 0, lastNoteAt(it.notes) ?? 0, Number.isFinite(progAt) ? progAt : 0)
+    const last = lastSignOfLife(it)
+    const stale = staleClaim(it, { now, hours: staleHours })
     const waiting = it.needs.filter(n => byId.has(n) && !done(n) && byId.get(n).state !== 'dropped')
     if (waiting.length) {
       add('fix', 'needs-unmet', it.id, `${it.id} is CLAIMED but needs ${waiting.join(', ')} first - finish them or reopen it`, `npm run issue -- reopen ${it.id}`)
     }
-    if (last && now - last > staleHours * 3600_000) {
-      const h = Math.floor((now - last) / 3600_000)
-      add('check', 'stale-claim', it.id, `${it.id} claimed by ${it.owner ?? '?'} with no update for ${h} h`, `npm run issue -- progress ${it.id} --percent N "what is happening"  (or reopen ${it.id} if that agent is gone)`)
+    if (stale) {
+      add('check', 'stale-claim', it.id, `${it.id} claimed by ${it.owner ?? '?'} with no update for ${stale.quietHours} h (lease ${staleHours} h; another agent may take it over)`,
+        `npm run issue -- beat ${it.id}  (still working: renew the lease), or if that agent is gone: npm run issue -- start ${it.id} --by "<agent> <worktree>" --model "<model>"`)
     }
     const waitText = [it.doing, it.progress].filter(Boolean).join(' ')
     if (WAIT_RE.test(waitText) && !it.eta) {
@@ -120,11 +124,10 @@ export function audit (items, { md = '', now = Date.now(), elsewhere = new Map()
     if (c.state === 'done') add('check', 'done-elsewhere', id, `${id} is DONE in worktree ${c.worktree} but not merged here`)
     // A quiet claim in another worktree hides the ticket from `next` here just as a local one does.
     if (c.state !== 'claimed') continue
-    const progAt = Date.parse(c.progressAt ?? '')
-    const last = Math.max(at(c.date, c.time) ?? 0, Number.isFinite(progAt) ? progAt : 0)
-    if (last && now - last > staleHours * 3600_000) {
-      add('check', 'stale-claim', id, `${id} claimed by ${c.owner ?? '?'} with no update for ${Math.floor((now - last) / 3600_000)} h (worktree ${c.worktree})`,
-        `npm run issue -- show ${id}, then check worktree ${c.worktree}; if that agent is gone, record its result here (block or note) so next offers ${id} again`)
+    const stale = staleClaim(c, { now, hours: staleHours })
+    if (stale) {
+      add('check', 'stale-claim', id, `${id} claimed by ${c.owner ?? '?'} with no update for ${stale.quietHours} h (worktree ${c.worktree}; lease ${staleHours} h)`,
+        `npm run issue -- show ${id}, then check worktree ${c.worktree}; if that agent is gone: npm run issue -- start ${id} --by "<agent> <worktree>" --model "<model>" (takes it over, notes who held it)`)
     }
   }
   for (const g of ghosts) add('info', 'ghost', g.id, `${g.id} exists only in worktree ${g.worktree} (${g.state})`)
@@ -158,6 +161,14 @@ export function audit (items, { md = '', now = Date.now(), elsewhere = new Map()
     } else if (it.lane !== 'U' && !it.proof) {
       add('check', 'unverified-done', it.id, `${it.id} is DONE with no Proof and no recorded waiver (closed before gates were enforced) - add a Proof and re-run it, or record a waiver`, `npm run issue -- proof ${it.id} "npm run <script>"`)
     }
+  }
+
+  // Premises: a claimed ticket whose main claim was never re-checked, and one whose check says the claim is wrong.
+  for (const it of tickets) {
+    if (!live(it)) continue
+    const ps = premiseState(it)
+    if (ps === 'missing' && it.state === 'claimed') add('check', 'premise-missing', it.id, `${it.id} is in progress but its premise (addresses in Plain) was never re-checked by another agent`, `npm run issue -- premise ${it.id} --by "<agent>" --verdict holds|wrong|partly --evidence "<what you checked>"`)
+    if (ps === 'wrong') add('check', 'premise-wrong', it.id, `${it.id}'s premise was checked and is wrong; the ticket is still ${it.state}`, `npm run issue -- drop ${it.id} --reason "<premise evidence>"  (a lead or the user decides)`)
   }
 
   // Item hygiene.

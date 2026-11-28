@@ -115,6 +115,25 @@ test('done enforces gates: no proof/gate/Needs means no closure; waivers are rec
   assert.match(e1.waiver ?? '', /proof harness broken/)
 })
 
+test('claim takes several IDs at once, and start picks, claims and prints one short card', () => {
+  const root = mkdtempSync(join(tmpdir(), 'claim-many-'))
+  mkdirSync(join(root, 'docs'))
+  const ledger = join(root, 'docs', 'BACKLOG.md')
+  writeFileSync(ledger, '### Lane E\n\n### [E1] shrink textures\nStatus: OPEN\n\n### [E2] shrink audio\nStatus: OPEN\n\n### [E3] other\nStatus: OPEN\n')
+  const many = spawnSync(process.execPath, [ISSUE, '--root', root, 'claim', 'E1', 'e2', '--by', 'test-agent', '--model', 'm'], { encoding: 'utf8', cwd: root })
+  assert.equal(many.status, 0, many.stderr)
+  assert.equal(readFileSync(ledger, 'utf8').match(/CLAIMED by test-agent/g).length, 2)
+  assert.equal(many.stdout.match(/---- short rule card/g).length, 1, 'one card for the batch')
+  const bad = spawnSync(process.execPath, [ISSUE, '--root', root, 'claim', 'E3', 'E9', '--by', 'x'], { encoding: 'utf8', cwd: root })
+  assert.notEqual(bad.status, 0)
+  assert.doesNotMatch(readFileSync(ledger, 'utf8'), /\[E3\] other\nStatus: CLAIMED/, 'nothing is written when one ID fails')
+  const start = spawnSync(process.execPath, [ISSUE, '--root', root, 'start', '--by', 'test-agent', '--model', 'm'], { encoding: 'utf8', cwd: root })
+  assert.equal(start.status, 0, start.stderr)
+  assert.match(start.stdout, /E3: CLAIMED by test-agent/)
+  assert.match(start.stdout, /inbox/)
+  assert.match(start.stdout, /knowledge \(/)
+})
+
 test('claim prints brief rule reminders while issue rules retains the full card', () => {
   const root = mkdtempSync(join(tmpdir(), 'claim-'))
   mkdirSync(join(root, 'docs'))

@@ -57,7 +57,7 @@ export function parse (md) {
         impact: null, worth: null, progress: null, percent: null, doing: null, progressAt: null, tickets: [], weight: null,
         playableStage: false, hasStatus: false, needs: [], agents: null, proof: null, eta: null, notes: [], raw: null,
         created: null, createdBy: null, model: null, result: null, before: null, after: null, evidence: null,
-        waiver: null, unblock: null, related: [], topics: [], blockedAt: null, reviewed: null,
+        waiver: null, unblock: null, related: [], topics: [], blockedAt: null, reviewed: null, aliveAt: null, premise: null,
         statusLine: -1, plainLine: -1, start: i, end: lines.length }
       items.push(cur)
       continue
@@ -81,6 +81,8 @@ export function parse (md) {
       else if (['created', 'model', 'result', 'before', 'after', 'evidence', 'waiver', 'unblock', 'reviewed'].includes(key)) cur[key] = v || null
       else if (key === 'createdby') cur.createdBy = v || null
       else if (key === 'blockedat') cur.blockedAt = v || null
+      else if (key === 'aliveat') cur.aliveAt = v || null
+      else if (key === 'premise') cur.premise = v || null
       else if (key === 'agents') cur.agents = v.split(/[\s,]+/).map(a => a.toLowerCase()).filter(Boolean)
       else if (key === 'impact') cur.impact = v
       else if (key === 'worth') cur.worth = v
@@ -139,14 +141,18 @@ export function elsewhereClaims (mainItems, sources) {
       if (isStage(it)) continue
       if (it.state !== 'claimed' && it.state !== 'blocked' && it.state !== 'done') continue
       const main = byId.get(it.id)
+      // A claim that names another checkout ("by codex <other checkout path>") was copied in when this worktree branched; not its own.
+      const named = it.state === 'claimed' && String(it.owner ?? '').match(/(?:^|\s)([A-Za-z]:[\\/][^\s,]*|\/[^\s,]+)/)?.[1]
+      const key = p => p.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
+      if (named && src.dir && key(named) !== key(src.dir)) continue
       if (main) {
         // A review here that postdates every ledger change in the worktree supersedes its old claim or block.
-        const there = Math.max(...[it.reviewed, it.blockedAt, it.progressAt, it.date && `${it.date}T${it.time ?? '00:00'}:00`]
+        const there = Math.max(...[it.reviewed, it.blockedAt, it.progressAt, it.aliveAt, it.date && `${it.date}T${it.time ?? '00:00'}:00`]
           .map(v => Date.parse(v ?? '') || 0))
         if (main.state === 'open' && !(Date.parse(main.reviewed ?? '') > there)) {
           claims.set(it.id, { state: it.state, owner: it.owner, date: it.date, time: it.time, commit: it.commit,
             note: it.note, reason: it.reason, progress: it.progress, percent: it.percent, doing: it.doing,
-            progressAt: it.progressAt,
+            progressAt: it.progressAt, aliveAt: it.aliveAt, premise: it.premise, eta: it.eta, needs: it.needs,
             created: it.created, createdBy: it.createdBy, model: it.model, result: it.result, before: it.before,
             after: it.after, evidence: it.evidence, waiver: it.waiver, unblock: it.unblock, related: it.related, topics: it.topics,
             blockedAt: it.blockedAt, reviewed: it.reviewed,

@@ -157,7 +157,68 @@ export function appendNote (md, id, text) {
   return [...lines.slice(0, at), ...block, ...lines.slice(at)].join('\n')
 }
 
-// "claude", "Codex (gpt-6.1-sol) wt-e8" or "OpenCode round7" -> claude / codex / opencode.
+// `issue archive`: move old history out of the two files every agent reads, keeping both small.
+// Ledger: the Notes block (Notes: is always an item's last part) of tickets DONE/DROPPED before `before` moves to
+// BACKLOG-ARCHIVE.md under the same heading. Every field stays, so Needs, stages, audit and next IDs read the same.
+const NOTES_ARCHIVE_HEAD = '# Archived ticket notes\n\nNotes of tickets closed long ago, moved out of BACKLOG.md by `npm run issue -- archive`.\nThe tickets themselves (Status, Gate, Result, Evidence...) stay in BACKLOG.md.\n'
+
+function addNotes (doc, heading, body) {
+  const lines = doc.replace(/\n+$/, '').split('\n')
+  const at = lines.indexOf(heading)
+  if (at < 0) return [...lines, '', heading, 'Notes:', ...body, ''].join('\n')
+  let end = lines.findIndex((l, i) => i > at && SECTION.test(l))
+  if (end < 0) end = lines.length
+  while (end > at + 1 && lines[end - 1].trim() === '') end--
+  lines.splice(end, 0, ...body)
+  return lines.join('\n') + '\n'
+}
+
+export function archiveNotes (md, archive, before) {
+  const lines = toLF(md).split('\n')
+  const cuts = []
+  for (const it of parse(lines.join('\n'))) {
+    if (isStage(it) || (it.state !== 'done' && it.state !== 'dropped') || !it.date || it.date >= before) continue
+    const from = lines.findIndex((l, i) => i > it.start && i < it.end && /^\**notes\**:\s*$/i.test(l))
+    if (from < 0) continue
+    let to = it.end
+    while (to > from && lines[to - 1].trim() === '') to--
+    cuts.push({ heading: lines[it.start], from, to })
+  }
+  let out = toLF(archive || NOTES_ARCHIVE_HEAD)
+  for (const c of cuts) out = addNotes(out, c.heading, lines.slice(c.from + 1, c.to))
+  for (const c of [...cuts].reverse()) lines.splice(c.from, c.to - c.from)
+  return { md: lines.join('\n'), archive: out, moved: cuts.length }
+}
+
+// Decisions: `## YYYY-MM-DD ...` entries dated before `before` move to DECISIONS-ARCHIVE.md, in their own order, ahead
+// of entries archived earlier. Undated entries and the header stay; the header gains a pointer to the archive.
+export function archiveDecisions (md, archive, before) {
+  const keep = [], moved = []
+  let block = [], date = null
+  const flush = () => { (date && date < before ? moved : keep).push(...block); block = [] }
+  for (const l of toLF(md).split('\n')) {
+    if (/^## /.test(l)) { flush(); date = l.match(/^## (\d{4}-\d{2}-\d{2})\b/)?.[1] ?? null }
+    block.push(l)
+  }
+  flush()
+  if (!moved.length) return { md, archive, moved: 0 }
+  const entries = moved.filter(l => /^## /.test(l)).length
+  const title = keep[0]?.match(/^# Decisions\s*(.*)$/)?.[1] ?? ''
+  const prior = toLF(archive || `# Decisions archive ${title}\n\nOlder entries moved out of DECISIONS.md by \`npm run issue -- archive\`; same format.\n`).split('\n')
+  let at = prior.findIndex(l => /^## /.test(l))
+  if (at < 0) at = prior.length
+  while (moved.length && moved[moved.length - 1].trim() === '') moved.pop()
+  const out = [...prior.slice(0, at), ...(at && prior[at - 1].trim() ? [''] : []), ...moved, '', ...prior.slice(at)]
+  if (!keep.some(l => l.includes('DECISIONS-ARCHIVE.md'))) {
+    let h = keep.findIndex(l => /^## /.test(l))
+    if (h < 0) h = keep.length
+    while (h > 0 && keep[h - 1].trim() === '') h--
+    keep.splice(h, 0, 'Older entries: `docs/DECISIONS-ARCHIVE.md` (moved by `npm run issue -- archive`).')
+  }
+  return { md: keep.join('\n'), archive: out.join('\n').replace(/\n+$/, '\n'), moved: entries }
+}
+
+// "claude" or "Codex (gpt-6.1-sol) wt-e8" -> claude / codex.
 export const agentKey = by => String(by ?? '').trim().split(/[\s(,]+/)[0].toLowerCase() || null
 
 // Who may take an item: the item's own `Agents:` line wins; otherwise the project's `agents` rule for that agent
