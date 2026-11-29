@@ -86,6 +86,10 @@ the same headings and fill it as research lands. Never quote game text here.
   (len = UTF-16 units). Typing: step = slow + (fast-slow)(1-s)^4, slow/fast = 255/(60 t); total ms = 16 A / step.
   The first text wait is the first `CustomWaitRead` (function_textbox.nut). Mware reads the cursor with
   GetCursorPos, so a scripted click on the original needs the real cursor moved (capture-ref `-SetCursor`).
+- PROVEN (E7): text is GDI (Mware imports CreateFontW, GetGlyphOutlineW, GetTextMetricsA, AddFontMemResourceEx; no
+  kerning). English face "Droid Serif Muramasa" (font.npk TTF via setting.ini [Font]) at 20 px; fonts register through
+  `g_App.loadSystemFont({name, system_font_name, size, weight, charset, vertical, noAA, bias})`. `setErase(true)` hides
+  sprites and text. Hinted advances measured with GDI: `Full Metal Daemon Muramasa/scripts/font-gdi.mjs`.
 - Not this engine: the 2009 Japanese Muramasa is N2System (NPA/NSS, like Saya). conscripter-convert's English
   build needs that Japanese install; it is a useful behaviour reference for Diesel details.
 - Details: `Full Metal Daemon Muramasa/docs/DECISIONS.md`.
