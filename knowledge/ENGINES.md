@@ -81,6 +81,11 @@ the same headings and fill it as research lands. Never quote game text here.
 - STRONG (E5, pixel-exact on static screens): sprites draw at move(x, y) top-left, scale/rotate about setPivot, fade =
   alpha, higher priority on top; BLEND_MODE_* map onto canvas composite modes. Browser host = the same host C++ built
   for the web with a synchronous file fetch; scripts name files with other letter case than the archives.
+- PROVEN (E6, exe 0x488980/0x4e5b30): `TokenizeText` turns `#{ruby}base#` into RUBY tags, upper-cases tag names and keys,
+  drops TAB, keeps `&`+next byte, and returns lines of `{text, len}` / `{tag={name, param, value}}` tokens
+  (len = UTF-16 units). Typing: step = slow + (fast-slow)(1-s)^4, slow/fast = 255/(60 t); total ms = 16 A / step.
+  The first text wait is the first `CustomWaitRead` (function_textbox.nut). Mware reads the cursor with
+  GetCursorPos, so a scripted click on the original needs the real cursor moved (capture-ref `-SetCursor`).
 - Not this engine: the 2009 Japanese Muramasa is N2System (NPA/NSS, like Saya). conscripter-convert's English
   build needs that Japanese install; it is a useful behaviour reference for Diesel details.
 - Details: `Full Metal Daemon Muramasa/docs/DECISIONS.md`.
