@@ -1,7 +1,7 @@
 {
   "note": "Last local VN-Ports commits synced here by scripts/public-sync.mjs",
   "sources": {
-    "root": "bc36736e81dbc31d4c20fed5ca241beec421f62b",
+    "root": "d1fcb79087003fa4bb5801e218e6802898773be6",
     "board": "4d2bf8b32ebbf437f2e653b4976c023f61bfb507"
   },
   "held": {
@@ -21,7 +21,7 @@
       "file": "knowledge/README.md",
       "since": "81795439bba3762dfa0f0d5af2fe826a942b7325",
       "why": "new text contains a private host name",
-      "review": "git -C \".\" diff 8179543 bc36736 -- \"knowledge/README.md\""
+      "review": "git -C \".\" diff 8179543 d1fcb79 -- \"knowledge/README.md\""
     },
     "knowledge/NEW-PC-SETUP.md": {
       "kind": "file",
@@ -30,7 +30,7 @@
       "file": "knowledge/NEW-PC-SETUP.md",
       "since": "e142a4bfa1d53db97488f2ec1189c79c2b7df1ff",
       "why": "the public copy is missing (removed there or never synced)",
-      "review": "git -C \".\" diff e142a4b bc36736 -- \"knowledge/NEW-PC-SETUP.md\""
+      "review": "git -C \".\" diff e142a4b d1fcb79 -- \"knowledge/NEW-PC-SETUP.md\""
     },
     "knowledge/WORKFLOW-NOTES.md": {
       "kind": "file",
@@ -39,7 +39,7 @@
       "file": "knowledge/WORKFLOW-NOTES.md",
       "since": "3a4a99816972c4d9f6a56302bc8e991f68c6086d",
       "why": "new local file; add it by hand if it is reusable",
-      "review": "git -C \".\" diff 3a4a998 bc36736 -- \"knowledge/WORKFLOW-NOTES.md\""
+      "review": "git -C \".\" diff 3a4a998 d1fcb79 -- \"knowledge/WORKFLOW-NOTES.md\""
     },
     "knowledge/DEFAULTS.md": {
       "kind": "file",
@@ -48,7 +48,7 @@
       "file": "knowledge/DEFAULTS.md",
       "since": "3a4a99816972c4d9f6a56302bc8e991f68c6086d",
       "why": "conflicts with public-only edits; merge by hand",
-      "review": "git -C \".\" diff 3a4a998 bc36736 -- \"knowledge/DEFAULTS.md\""
+      "review": "git -C \".\" diff 3a4a998 d1fcb79 -- \"knowledge/DEFAULTS.md\""
     },
     "knowledge/TEMPLATES.md": {
       "kind": "file",
@@ -57,31 +57,31 @@
       "file": "knowledge/TEMPLATES.md",
       "since": "3a4a99816972c4d9f6a56302bc8e991f68c6086d",
       "why": "conflicts with public-only edits; merge by hand",
-      "review": "git -C \".\" diff 3a4a998 bc36736 -- \"knowledge/TEMPLATES.md\""
+      "review": "git -C \".\" diff 3a4a998 d1fcb79 -- \"knowledge/TEMPLATES.md\""
     },
     "lesson:78fbbace857a": {
       "kind": "lesson",
       "why": "lesson not marked proven (LEAD/STRONG/untested/not yet/probably...)",
       "label": "2026-10-31 [sakura] (touch, export, artemis, ios) line 348 lesson:78fbbace857a",
-      "review": "knowledge/LESSONS.md line 348 at root bc36736"
+      "review": "knowledge/LESSONS.md line 348 at root d1fcb79"
     },
     "lesson:b0a2f05aa75c": {
       "kind": "lesson",
       "why": "lesson not marked proven (LEAD/STRONG/untested/not yet/probably...)",
       "label": "2026-11-09 [mahoyo] (packaging, assets, quality, verification) line 406 lesson:b0a2f05aa75c",
-      "review": "knowledge/LESSONS.md line 406 at root bc36736"
+      "review": "knowledge/LESSONS.md line 406 at root d1fcb79"
     },
     "lesson:f06115511e39": {
       "kind": "lesson",
       "why": "lesson not marked proven (LEAD/STRONG/untested/not yet/probably...)",
       "label": "2026-11-26 [mahoyo] (webkit, ios, movie, video) line 451 lesson:f06115511e39",
-      "review": "knowledge/LESSONS.md line 451 at root bc36736"
+      "review": "knowledge/LESSONS.md line 451 at root d1fcb79"
     },
     "lesson:25829ca5553e": {
       "kind": "lesson",
       "why": "lesson not marked proven (LEAD/STRONG/untested/not yet/probably...)",
       "label": "2026-11-28 [muramasa] (fonts, gdi, text-layout, measurement) line 462 lesson:25829ca5553e",
-      "review": "knowledge/LESSONS.md line 462 at root bc36736"
+      "review": "knowledge/LESSONS.md line 462 at root d1fcb79"
     }
   }
 }
