@@ -76,6 +76,11 @@ the same headings and fill it as research lands. Never quote game text here.
   return int (< 0 = failure); vector getters leave results in root `SQMATH_RET_1..3`. `RandomI(a, b)` is Mware
   `CRandom::GetInt`, inclusive [a, b]. Screen 1024x576 from system.npk `setting.ini` (exe 1280x720 = ini
   defaults only); saves under `%APPDATA%/Nitroplus/Muramasa/1.00`. Models: `engine/sqhost/natives.sq`.
+- PROVEN: archives mount from a fixed root list plus `FindFirstFileA("patch/*.npk")` only; JAST 1.03 ships its
+  patch npks in the root, so the game never loads them (its photosensitivity screen draws black).
+- STRONG (E5, pixel-exact on static screens): sprites draw at move(x, y) top-left, scale/rotate about setPivot, fade =
+  alpha, higher priority on top; BLEND_MODE_* map onto canvas composite modes. Browser host = the same host C++ built
+  for the web with a synchronous file fetch; scripts name files with other letter case than the archives.
 - Not this engine: the 2009 Japanese Muramasa is N2System (NPA/NSS, like Saya). conscripter-convert's English
   build needs that Japanese install; it is a useful behaviour reference for Diesel details.
 - Details: `Full Metal Daemon Muramasa/docs/DECISIONS.md`.
