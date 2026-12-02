@@ -510,6 +510,7 @@ function doneCommand (id) {
   // The ticket is closed: nobody should hold its claim lock anymore, whoever held it.
   releaseClaim(root, { project: project?.id ?? 'board', ticket: item.id })
   console.log(`${item.id}: ${status}`)
+  console.log(`say in chat (user, 2026-12-01): ***${item.id} TICKET IS DONE YAY!!!***`)
   const ripples = audit(parse(next), { md: next }).filter(f => f.id === item.id && /^ripple|^unblocked/.test(f.code) ||
     (f.code === 'ripple-stage' && f.text.includes(item.id)))
   for (const f of ripples) console.log(`ripple: ${f.text}`)
