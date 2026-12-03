@@ -59,13 +59,71 @@ h1 { margin: 0; font-size: 18px }
 .badge.yes { color: var(--ok); border-color: var(--ok) }
 .badge.no { color: var(--u); border-color: var(--u) }
 .badge.unk { color: var(--muted) }
+/* overview v8: identity, stage track, needs-you strip, working chips */
+.game { --g: var(--s); border-top: 3px solid var(--g); display: flex; flex-direction: column; gap: 10px }
+.ghead { display: flex; align-items: center; gap: 12px }
+.mono { flex: none; width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 15px; letter-spacing: .02em; color: var(--g); background: color-mix(in srgb, var(--g) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--g) 45%, transparent) }
+.ghead h2 { line-height: 1.2 }
+.ghead .full { margin: 2px 0 0 }
+.ghead .gpct { margin-left: auto; text-align: right; font-size: 22px; font-weight: 700; line-height: 1 }
+.ghead .gpct small { display: block; font-size: 10px; font-weight: 400; color: var(--muted); margin-top: 3px }
+.strack { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: relative; margin: 2px 0 0 }
+.strack .st { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px }
+.strack .st::before { content: ''; position: absolute; top: 8px; left: -50%; right: 50%; height: 2px; background: var(--border) }
+.strack .st:first-child::before { display: none }
+.strack .st.done::before, .strack .st.here::before { background: var(--ok) }
+.strack .pip { position: relative; z-index: 1; width: 18px; height: 18px; border-radius: 50%; background: var(--bg); border: 2px solid var(--border);
+  display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: var(--muted) }
+.strack .done .pip { background: var(--ok); border-color: var(--ok); color: #0d1117 }
+.strack .here .pip { border-color: var(--g); color: var(--g); box-shadow: 0 0 0 4px color-mix(in srgb, var(--g) 25%, transparent) }
+.strack .playable .pip { outline: 2px dashed var(--u); outline-offset: 2px }
+.strack .playable.done .pip { outline-color: var(--ok) }
+.strack .sl { font-size: 10px; color: var(--muted) }
+.strack .here .sl { color: var(--text); font-weight: 700 }
+.gnow { font-size: 13px; margin: 0 }
+.gnow .muted { font-size: 12px }
+.gmeta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px }
+.pill { border-radius: 12px; padding: 1px 9px; font-size: 12px; border: 1px solid var(--border); color: var(--muted); background: var(--bg) }
+.pill.you { color: #0d1117; background: var(--u); border-color: var(--u); font-weight: 700 }
+.pill.ready { color: var(--text) }
+.wchips { display: flex; flex-direction: column; gap: 4px }
+.wchip { display: flex; align-items: center; gap: 7px; font-size: 12px; min-width: 0 }
+.wchip .pulse { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 var(--ok); animation: pulse 2s infinite }
+.wchip.stale .pulse { background: var(--muted); animation: none }
+.wchip b { flex: none }
+.wchip .wt { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 60%, transparent) } 70% { box-shadow: 0 0 0 7px transparent } 100% { box-shadow: 0 0 0 0 transparent } }
+@media (prefers-reduced-motion: reduce) { .wchip .pulse { animation: none } }
+.gdone { font-size: 12px; color: var(--ok); margin: 0 }
+.glocal { font-size: 11px; color: var(--muted); margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.ostats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; max-width: 760px }
+.ostat { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 16px }
+.ostat b { display: block; font-size: 24px; line-height: 1.1 }
+.ostat span { font-size: 12px; color: var(--muted) }
+.ostat.you b { color: var(--u) } .ostat.wk b { color: var(--ok) } .ostat.play b { color: var(--s) }
+.youstrip { background: color-mix(in srgb, var(--u) 8%, var(--panel)); border: 1px solid color-mix(in srgb, var(--u) 45%, var(--border)); border-radius: 10px;
+  padding: 12px 16px; margin-bottom: 14px }
+.youstrip h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--u) }
+.youlist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 6px 18px }
+.youlist li { display: flex; gap: 8px; align-items: baseline; font-size: 13px; cursor: pointer; min-width: 0 }
+.youlist li:hover .yt { color: var(--text) }
+.youlist .yg { flex: none; font-size: 11px; font-weight: 700; color: var(--g); min-width: 26px }
+.youlist .yt { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.tab .gdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--g); margin-right: 6px }
 /* big picture */
 .summary { display: grid; grid-template-columns: minmax(260px, 1.2fr) minmax(260px, 1fr); gap: 14px; margin-bottom: 18px }
 .box { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px }
 .box h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted) }
 .box .note { color: var(--muted); font-size: 12px; margin: 8px 0 0 }
 .need { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px }
-.need li { font-size: 13px; cursor: pointer }
+.need li { font-size: 13px; cursor: pointer; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.side { display: flex; flex-direction: column; gap: 14px }
+.mini-list { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 5px }
+.mini-list li { font-size: 13px; cursor: pointer; display: flex; gap: 8px; align-items: center; min-width: 0 }
+.mini-list li .wt { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.mini-list li:hover .wt { color: var(--text) }
 .need li:hover { color: var(--s) }
 .track { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); row-gap: 18px; padding: 4px 0 10px }
 .stage { position: relative; padding: 0 8px }
@@ -199,6 +257,10 @@ h1 { margin: 0; font-size: 18px }
 .hist li::before { content: ''; position: absolute; left: 2px; top: 7px; width: 5px; height: 5px; border-radius: 50%; background: var(--muted) }
 .mhint { color: var(--muted); font-size: 12px; margin: 12px 0 0 }
 footer { padding: 0 22px 26px; color: var(--muted); font-size: 12px }
+/* Grid and flex children may shrink below their text's width, so one long unbroken line can never widen the page. */
+.summary > *, .side > *, .games > *, .cols > *, .ostats > *, .box, .scard { min-width: 0 }
+.box, .need li, .scard, .game { overflow-wrap: anywhere }
+.mini-list b, .youlist b, .wchip b, .need b, .tc { flex: none; white-space: nowrap; overflow-wrap: normal }
 @media (max-width: 1100px) { .cols { grid-template-columns: repeat(2, minmax(220px, 1fr)) } }
 @media (max-width: 900px) {
   .summary { grid-template-columns: 1fr }
@@ -498,20 +560,51 @@ const pctBar = (pct, ok) => `<span class="bar"><span class="fill${ok ? ' ok' : '
 const playBadge = pl => !pl ? '<span class="badge unk">playable: ?</span>'
   : pl.yes ? '<span class="badge yes">playable: yes</span>' : `<span class="badge no">playable: ${esc(pl.text ?? 'not yet')}</span>`
 
+// Each game's own colour and two-letter mark (our own design, never game art). New ports get a colour from their id.
+const IDENT = { subahibi: ['#e3b341', 'SH'], sakura: ['#f778ba', 'SK'], saya: ['#ff7b72', 'SY'], hatsuyuki: ['#79c0ff', 'HY'],
+  mahoyo: ['#bc8cff', 'MY'], muramasa: ['#ffa657', 'MM'] }
+const ident = p => {
+  const id = String(p?.id ?? '')
+  if (IDENT[id]) return { color: IDENT[id][0], mono: IDENT[id][1] }
+  let h = 0
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 360
+  return { color: `hsl(${h} 70% 68%)`, mono: id.slice(0, 2).toUpperCase() }
+}
+const gvar = p => `--g:${ident(p).color}`
+const stageNum = s => String(s.id).replace(/^S/, '')
+const stageTrack = stages => !stages?.length ? '' : `<div class="strack" role="img" aria-label="stages ${esc(stages.map(s => `${s.id} ${s.state}`).join(', '))}">${stages.map(s =>
+  `<div class="st ${esc(s.state)}${s.here ? ' here' : ''}${s.playable ? ' playable' : ''}" title="${esc(`${s.id} ${s.title} - ${s.state === 'done' ? 'done' : `${s.percent}%`}${s.playable ? ' (playable when done)' : ''}`)}"><span class="pip">${s.state === 'done' ? '✓' : esc(stageNum(s))}</span><span class="sl">${esc(s.id)}</span></div>`).join('')}</div>`
+const modelName = w => workingModel(w).label
+const workList = (list, max = 3) => list.slice(0, max).map(w => `<div class="wchip${w.stale ? ' stale' : ''}" data-id="${esc(w.id)}" title="${esc(w.text)}"><span class="pulse"></span><b>${esc(w.id)}</b><span class="wt">${esc(modelName(w))}${w.stale ? ' · quiet' : ''} · ${esc(w.text)}</span></div>`).join('') +
+  (list.length > max ? `<div class="wchip"><span class="wt">+${list.length - max} more working</span></div>` : '')
+
 function renderOverview () {
+  const youAll = projects.flatMap(p => (p.you ?? []).map(y => ({ ...y, p })))
+  const working = projects.reduce((n, p) => n + (p.working ?? []).filter(w => !w.stale).length, 0)
+  const doneToday = projects.reduce((n, p) => n + (p.doneToday ?? []).length, 0)
+  const playable = projects.filter(p => p.playable?.yes).length
   document.getElementById('stats').innerHTML = `<b>${projects.length} games</b> · pick one for its big picture`
-  document.getElementById('view').innerHTML = `<div class="games">${projects.map(p => {
-    const live = p.live ? ` · <a href="${esc(p.live)}" target="_blank" rel="noopener">${esc(p.live.replace(/^https:\/\//, '').replace(/\/$/, ''))}</a>` : ''
-    const lp = !p.live && p.localPlay ? `<p class="note">${esc(p.localPlay)}</p>` : ''
-    const now = p.here ? `<p class="now">Now: <b>${esc(p.here.id)} ${esc(p.here.title)}</b> (${p.here.percent}%)</p>`
-      : (p.hasLedger ? '' : `<p class="now muted">${p.found ? 'No ticket ledger yet (docs/BACKLOG.md)' : 'Project folder not found'}</p>`)
-    const src = p.overallSource && p.overallSource !== 'timeline' ? ` <span class="muted" style="font-size:11px">(from ${esc(p.overallSource)})</span>` : ''
-    return `<article class="game" data-p="${esc(p.id)}">
-      <h2>${esc(p.name)}</h2><p class="full">${esc(p.full ?? '')}</p>
-      <div class="big">${pctBar(p.overall, p.playable?.yes && p.overall >= 100)}<span class="pctbig">${p.overall ?? '?'}%</span></div>
-      <p class="now">${playBadge(p.playable)}${live}${src}</p>${now}${lp}
-      ${p.hasLedger && p.summary?.user ? `<p class="counts"><b>${p.summary.user} waiting on you</b></p>` : ''}
-      ${p.hasLedger ? `<p class="attnline">${p.ready} ready to start</p>` : ''}</article>`
+  const stats = `<div class="ostats">
+    <div class="ostat play"><b>${playable} / ${projects.length}</b><span>games playable</span></div>
+    <div class="ostat you"><b>${youAll.length}</b><span>things waiting on you</span></div>
+    <div class="ostat wk"><b>${working}</b><span>agents working now</span></div>
+    <div class="ostat"><b>${doneToday}</b><span>tickets closed today</span></div></div>`
+  const strip = youAll.length ? `<section class="youstrip"><h3>Needs you</h3><ul class="youlist">${youAll.map(y =>
+    `<li style="${gvar(y.p)}" data-p="${esc(y.p.id)}" data-tickets="1" title="${esc(`${y.p.name} ${y.id}: ${y.text}`)}"><span class="yg">${esc(ident(y.p).mono)}</span><b>${esc(y.id)}</b><span class="yt">${esc(y.text)}</span></li>`).join('')}</ul></section>` : ''
+  document.getElementById('view').innerHTML = stats + strip + `<div class="games">${projects.map(p => {
+    const id = ident(p)
+    const live = p.live ? ` <a href="${esc(p.live)}" target="_blank" rel="noopener">${esc(p.live.replace(/^https:\/\//, '').replace(/\/$/, ''))}</a>` : ''
+    const lp = !p.live && p.localPlay ? `<p class="glocal" title="${esc(p.localPlay)}">${esc(p.localPlay)}</p>` : ''
+    const now = p.here ? `<p class="gnow">Now: <b>${esc(p.here.title)}</b> <span class="muted">${esc(p.here.id)} · ${p.here.percent}%</span></p>`
+      : (p.hasLedger ? '<p class="gnow">Every stage is done.</p>' : `<p class="gnow muted">${p.found ? 'No ticket ledger yet (docs/BACKLOG.md)' : 'Project folder not found'}</p>`)
+    const you = p.you?.length ?? p.summary?.user ?? 0
+    const done = p.doneToday?.length ? `<p class="gdone">✓ closed today: ${p.doneToday.map(d => esc(d.id)).join(', ')}</p>` : ''
+    return `<article class="game" data-p="${esc(p.id)}" style="${gvar(p)}">
+      <div class="ghead"><span class="mono">${esc(id.mono)}</span><div><h2>${esc(p.name)}</h2><p class="full">${esc(p.full ?? '')}</p></div>
+        <span class="gpct">${p.overall ?? '?'}%<small>of all tickets</small></span></div>
+      ${stageTrack(p.stages)}${now}
+      <div class="gmeta">${playBadge(p.playable)}${you ? `<span class="pill you">${you} need${you === 1 ? 's' : ''} you</span>` : ''}${p.hasLedger ? `<span class="pill ready">${p.ready} ready</span>` : ''}${live}</div>
+      ${p.working?.length ? `<div class="wchips">${workList(p.working)}</div>` : ''}${done}${lp}</article>`
   }).join('')}</div>`
 }
 
@@ -530,7 +623,8 @@ function renderPicture (d) {
   const pl = d.playable
   const need = pl && !pl.yes && pl.missing?.length
     ? `<p class="note">Still needed before you can play:</p><ul class="need">${pl.missing.map(m => `<li data-id="${esc(m.id)}"><b>${esc(m.id)}</b> ${esc(m.plain ?? '')}${m.state === 'claimed' ? ' <span class="muted">(in progress)</span>' : ''}</li>`).join('')}</ul>`
-    : (pl?.yes ? `<p class="note">The playable stage is finished${d.live ? ` - play it at <a href="${esc(d.live)}" target="_blank" rel="noopener">${esc(d.live.replace(/^https:\/\//, ''))}</a>` : (d.localPlay ? ` - ${esc(d.localPlay)}` : '')}.</p>` : '')
+    : (pl?.yes ? `<p class="note">The playable stage is finished${d.live ? ` - play it at <a href="${esc(d.live)}" target="_blank" rel="noopener">${esc(d.live.replace(/^https:\/\//, ''))}</a>` : (d.localPlay ? ` - ${esc(d.localPlay)}` : '')}.</p>`
+      : (!pl ? '<p class="note">No stage is marked as the playable one yet (a <code>Playable: yes</code> line on a stage in the ticket list).</p>' : ''))
   const here = tl.stages.find(s => s.id === tl.here)
   const stages = tl.stages.map((s, i) => {
     const cls = ['stage', s.state, s.id === tl.here ? 'here' : '', s.playableStage ? 'playable' : ''].filter(Boolean).join(' ')
@@ -544,13 +638,20 @@ function renderPicture (d) {
       <div class="work">${pctBar(s.percent, s.state === 'done')}<span class="pct">${s.percent}%</span></div>
       <p class="when">${esc(when)}${you}</p><div class="tchips">${chips || '<span class="muted" style="font-size:11px">no tickets</span>'}</div></div></div>`
   }).join('')
+  const live = i => i.state !== 'done' && i.state !== 'dropped'
+  const yours = d.items.filter(i => live(i) && (i.lane === 'U' || (i.state === 'claimed' && i.waitUser)))
+  const busy = d.items.filter(i => i.state === 'claimed' && !i.waitUser && !i.waitOn)
+  const row = (i, extra = '') => `<li data-id="${esc(i.id)}" title="${esc(i.plain ?? i.title ?? '')}"><b>${esc(i.id)}</b>${extra}<span class="wt">${esc(i.plain ?? i.title ?? '')}</span></li>`
+  const sideYou = yours.length ? `<div class="box"><h3 style="color:var(--u)">Needs you (${yours.length})</h3><ul class="mini-list">${yours.map(i => row(i)).join('')}</ul></div>` : ''
+  const sideWork = busy.length ? `<div class="box"><h3>Working now (${busy.length})</h3><ul class="mini-list">${busy.map(i => row(i, `<span class="wchip${i.staleHours ? ' stale' : ''}"><span class="pulse"></span></span>`)).join('')}</ul></div>` : ''
   const unplaced = tl.unplaced?.length ? `<p class="note">Not on the timeline yet: ${tl.unplaced.map(id => `<span class="tc" data-id="${esc(id)}">${esc(id)}</span>`).join(' ')}</p>` : ''
   view.innerHTML = `
     <div class="summary">
-      <div class="box"><h3>How far along</h3>
-        <div class="big">${pctBar(d.overall, false)}<span class="pctbig">${d.overall ?? '?'}%</span></div>
+      <div class="side"><div class="box" style="${gvar(d)}"><h3>How far along</h3>
+        ${stageTrack(tl.stages.map(s => ({ id: s.id, title: s.title, state: s.state, percent: s.percent, playable: s.playableStage, here: s.id === tl.here })))}
+        <div class="big" style="margin-top:12px">${pctBar(d.overall, false)}<span class="pctbig">${d.overall ?? '?'}%</span></div>
         <p class="note">Estimate from the tickets, weighted by stage size. ${here ? `Now: <b>${esc(here.title)}</b>.` : 'Every stage is done.'}</p>
-        ${unplaced}</div>
+        ${unplaced}</div>${sideYou}${sideWork}</div>
       <div class="box"><h3>Can I play it?</h3>${playBadge(pl)}${need}</div>
     </div>
     <div class="box" style="margin-top:18px"><h3>Stages, start to finish</h3><div class="track">${stages}</div>
@@ -611,7 +712,7 @@ function renderProject (d) {
 function renderTabs () {
   const t = document.getElementById('ptabs')
   t.innerHTML = [`<button class="tab${route.p === 'all' ? ' on' : ''}" data-p="all">All ports</button>`,
-    ...projects.map(p => `<button class="tab${route.p === p.id ? ' on' : ''}" data-p="${esc(p.id)}">${esc(p.name)}<span class="mini">${p.overall ?? '?'}%</span></button>`)].join('')
+    ...projects.map(p => `<button class="tab${route.p === p.id ? ' on' : ''}" data-p="${esc(p.id)}" style="${gvar(p)}"><span class="gdot"></span>${esc(p.name)}<span class="mini">${p.overall ?? '?'}%</span></button>`)].join('')
   const vt = document.getElementById('vtabs')
   vt.hidden = route.p === 'all'
   vt.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.v === route.v))
@@ -632,6 +733,8 @@ document.getElementById('ptabs').addEventListener('click', e => { const b = e.ta
 document.getElementById('vtabs').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) go(route.p, b.dataset.v) })
 document.getElementById('view').addEventListener('click', e => {
   if (e.target.closest('#moreDone')) { showAllDone = !showAllDone; return render(true) }
+  const y = e.target.closest('[data-tickets]')
+  if (y) return go(y.dataset.p, 'tickets')
   const g = e.target.closest('.game')
   if (g && !e.target.closest('a')) return go(g.dataset.p, 'picture')
   const el = e.target.closest('[data-id]')

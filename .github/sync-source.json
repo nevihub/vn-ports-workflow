@@ -2,7 +2,7 @@
   "note": "Last local VN-Ports commits synced here by scripts/public-sync.mjs",
   "sources": {
     "root": "878d18e1e01aed2bfd1a905a77a819ebe4df96b2",
-    "board": "9b1ac193e041af13b1e325689d971448fcca3027"
+    "board": "ce06e8edf9ee43b817d253265bcd45b6763fbe03"
   },
   "held": {
     "board/README.md": {
@@ -11,35 +11,8 @@
       "to": "board/",
       "file": "README.md",
       "since": "d73f7f43953c9217cc3df2da14d11c50872895fc",
-      "why": "new text contains a local drive path",
-      "review": "git -C \"board\" diff d73f7f4 9b1ac19 -- \"README.md\""
-    },
-    "board/review.mjs": {
-      "kind": "file",
-      "source": "board",
-      "to": "board/",
-      "file": "review.mjs",
-      "since": "741b66a1f5acf702e2eda6b0dfeeaa173d4eb6fb",
-      "why": "new text contains a local drive path",
-      "review": "git -C \"board\" diff 741b66a 9b1ac19 -- \"review.mjs\""
-    },
-    "board/tests/review.test.mjs": {
-      "kind": "file",
-      "source": "board",
-      "to": "board/",
-      "file": "tests/review.test.mjs",
-      "since": "741b66a1f5acf702e2eda6b0dfeeaa173d4eb6fb",
-      "why": "new text contains a local drive path",
-      "review": "git -C \"board\" diff 741b66a 9b1ac19 -- \"tests/review.test.mjs\""
-    },
-    "board/lib/worktree-clean.mjs": {
-      "kind": "file",
-      "source": "board",
-      "to": "board/",
-      "file": "lib/worktree-clean.mjs",
-      "since": "5ed68183d32e8f292b6b97c15216477b0f25b024",
-      "why": "new text contains a local drive path",
-      "review": "git -C \"board\" diff 5ed6818 9b1ac19 -- \"lib/worktree-clean.mjs\""
+      "why": "conflicts with public-only edits; merge by hand",
+      "review": "git -C \"board\" diff d73f7f4 ce06e8e -- \"README.md\""
     },
     "knowledge/REVIEW.md": {
       "kind": "file",
@@ -94,132 +67,6 @@
       "since": "3a4a99816972c4d9f6a56302bc8e991f68c6086d",
       "why": "conflicts with public-only edits; merge by hand",
       "review": "git -C \".\" diff 3a4a998 878d18e -- \"knowledge/TEMPLATES.md\""
-    },
-    "board/board-page.html": {
-      "kind": "file",
-      "source": "board",
-      "to": "board/",
-      "file": "board-page.html",
-      "since": "420d578e412639d403ea7f3d4cbd5c6906a1d9b7",
-      "why": "waits for the held review.mjs, review.test.mjs, worktree-clean.mjs (code publishes together)",
-      "review": "git -C \"board\" diff 420d578 9b1ac19 -- \"board-page.html\""
-    },
-    "board/board.mjs": {
-      "kind": "file",
-      "source": "board",
-      "to": "board/",
-      "file": "board.mjs",
-      "since": "420d578e412639d403ea7f3d4cbd5c6906a1d9b7",
-      "why": "waits for the held review.mjs, review.test.mjs, worktree-clean.mjs (code publishes together)",
-      "review": "git -C \"board\" diff 420d578 9b1ac19 -- \"board.mjs\""
-    },
-    "board/tests/glance.test.mjs": {
-      "kind": "file",
-      "source": "board",
-      "to": "board/",
-      "file": "tests/glance.test.mjs",
-      "since": "420d578e412639d403ea7f3d4cbd5c6906a1d9b7",
-      "why": "waits for the held review.mjs, review.test.mjs, worktree-clean.mjs (code publishes together)",
-      "review": "git -C \"board\" diff 420d578 9b1ac19 -- \"tests/glance.test.mjs\""
-    },
-    "board/lib/review.mjs": {
-      "kind": "file",
-      "source": "board",
-      "to": "board/",
-      "file": "lib/review.mjs",
-      "since": "741b66a1f5acf702e2eda6b0dfeeaa173d4eb6fb",
-      "why": "waits for the held review.mjs, review.test.mjs, worktree-clean.mjs (code publishes together)",
-      "review": "git -C \"board\" diff 741b66a 9b1ac19 -- \"lib/review.mjs\""
-    },
-    "board/package.json": {
-      "kind": "file",
-      "source": "board",
-      "to": "board/",
-      "file": "package.json",
-      "since": "741b66a1f5acf702e2eda6b0dfeeaa173d4eb6fb",
-      "why": "waits for the held review.mjs, review.test.mjs, worktree-clean.mjs (code publishes together)",
-      "review": "git -C \"board\" diff 741b66a 9b1ac19 -- \"package.json\""
-    },
-    "board/issue.mjs": {
-      "kind": "file",
-      "source": "board",
-      "to": "board/",
-      "file": "issue.mjs",
-      "since": "5ed68183d32e8f292b6b97c15216477b0f25b024",
-      "why": "waits for the held review.mjs, review.test.mjs, worktree-clean.mjs (code publishes together)",
-      "review": "git -C \"board\" diff 5ed6818 9b1ac19 -- \"issue.mjs\""
-    },
-    "board/kb.mjs": {
-      "kind": "file",
-      "source": "board",
-      "to": "board/",
-      "file": "kb.mjs",
-      "since": "5ed68183d32e8f292b6b97c15216477b0f25b024",
-      "why": "waits for the held review.mjs, review.test.mjs, worktree-clean.mjs (code publishes together)",
-      "review": "git -C \"board\" diff 5ed6818 9b1ac19 -- \"kb.mjs\""
-    },
-    "board/lib/git-branch.mjs": {
-      "kind": "file",
-      "source": "board",
-      "to": "board/",
-      "file": "lib/git-branch.mjs",
-      "since": "5ed68183d32e8f292b6b97c15216477b0f25b024",
-      "why": "waits for the held review.mjs, review.test.mjs, worktree-clean.mjs (code publishes together)",
-      "review": "git -C \"board\" diff 5ed6818 9b1ac19 -- \"lib/git-branch.mjs\""
-    },
-    "board/lib/knowledge.mjs": {
-      "kind": "file",
-      "source": "board",
-      "to": "board/",
-      "file": "lib/knowledge.mjs",
-      "since": "5ed68183d32e8f292b6b97c15216477b0f25b024",
-      "why": "waits for the held review.mjs, review.test.mjs, worktree-clean.mjs (code publishes together)",
-      "review": "git -C \"board\" diff 5ed6818 9b1ac19 -- \"lib/knowledge.mjs\""
-    },
-    "board/lib/oracles.mjs": {
-      "kind": "file",
-      "source": "board",
-      "to": "board/",
-      "file": "lib/oracles.mjs",
-      "since": "5ed68183d32e8f292b6b97c15216477b0f25b024",
-      "why": "waits for the held review.mjs, review.test.mjs, worktree-clean.mjs (code publishes together)",
-      "review": "git -C \"board\" diff 5ed6818 9b1ac19 -- \"lib/oracles.mjs\""
-    },
-    "board/lib/rules.mjs": {
-      "kind": "file",
-      "source": "board",
-      "to": "board/",
-      "file": "lib/rules.mjs",
-      "since": "5ed68183d32e8f292b6b97c15216477b0f25b024",
-      "why": "waits for the held review.mjs, review.test.mjs, worktree-clean.mjs (code publishes together)",
-      "review": "git -C \"board\" diff 5ed6818 9b1ac19 -- \"lib/rules.mjs\""
-    },
-    "board/tests/b1-defaults.test.mjs": {
-      "kind": "file",
-      "source": "board",
-      "to": "board/",
-      "file": "tests/b1-defaults.test.mjs",
-      "since": "5ed68183d32e8f292b6b97c15216477b0f25b024",
-      "why": "waits for the held review.mjs, review.test.mjs, worktree-clean.mjs (code publishes together)",
-      "review": "git -C \"board\" diff 5ed6818 9b1ac19 -- \"tests/b1-defaults.test.mjs\""
-    },
-    "board/tests/backlog.test.mjs": {
-      "kind": "file",
-      "source": "board",
-      "to": "board/",
-      "file": "tests/backlog.test.mjs",
-      "since": "5ed68183d32e8f292b6b97c15216477b0f25b024",
-      "why": "waits for the held review.mjs, review.test.mjs, worktree-clean.mjs (code publishes together)",
-      "review": "git -C \"board\" diff 5ed6818 9b1ac19 -- \"tests/backlog.test.mjs\""
-    },
-    "board/worktree-clean.mjs": {
-      "kind": "file",
-      "source": "board",
-      "to": "board/",
-      "file": "worktree-clean.mjs",
-      "since": "5ed68183d32e8f292b6b97c15216477b0f25b024",
-      "why": "waits for the held review.mjs, review.test.mjs, worktree-clean.mjs (code publishes together)",
-      "review": "git -C \"board\" diff 5ed6818 9b1ac19 -- \"worktree-clean.mjs\""
     },
     "lesson:257fbcf6e3cd": {
       "kind": "lesson",

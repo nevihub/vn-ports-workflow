@@ -4,6 +4,7 @@ import { homedir } from 'node:os'
 import { isAbsolute, join, resolve } from 'node:path'
 import { parse } from './ledger.mjs'
 import { parsedLedger } from './ledger-cache.mjs'
+import { checkoutBranch } from './git-branch.mjs'
 
 const run = (cwd, args) => execFileSync('git', args, { cwd, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).trim()
 const norm = path => resolve(path).replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
@@ -110,7 +111,13 @@ function ledgerConflicts (ledgerRoot, ticketIds, worktreeRows, inventoryError = 
   return [...new Set(conflicts)]
 }
 
-function candidateCheck ({ root, ledgerRoot, repository, candidate, projects, boardRoot, rows, ledgerRows, ledgerInventoryError = false, integrationRef = null }) {
+// Ticket IDs a worktree name or branch carries (sakura-e119-proof, feature/e12-fix): the --auto-merged link to the ledger.
+export const ticketsFromName = (...names) => [...new Set(names.filter(Boolean).flatMap(n => String(n).split(/[^A-Za-z0-9]+/)).filter(t => /^[A-Za-z]{1,2}\d{1,4}$/.test(t)).map(t => t.toUpperCase()))]
+
+// auto: a --auto-merged candidate (found, not listed in the manifest). It skips the owner/job attestations but keeps every other check:
+// ticket IDs from its name that are all DONE with no claims elsewhere, HEAD merged into the integration branch, nothing tracked,
+// untracked or ignored left in it, no submodules/nested repos, not locked, not primary, not app-managed.
+function candidateCheck ({ root, ledgerRoot, repository, candidate, projects, boardRoot, rows, ledgerRows, ledgerInventoryError = false, integrationRef = null, auto = false }) {
   const reasons = []
   const rawPath = candidate?.path
   if (!isAbsolute(String(rawPath ?? ''))) reasons.push('manifest candidate path is not absolute')
@@ -118,7 +125,7 @@ function candidateCheck ({ root, ledgerRoot, repository, candidate, projects, bo
     reasons.push('manifest needs explicit candidate-to-ticket associations')
   }
   if (!repository.ledgerProject || !ledgerRoot) reasons.push('ticket ledger repository mapping is unavailable')
-  reasons.push(...inactiveAttestationReasons(candidate))
+  if (!auto) reasons.push(...inactiveAttestationReasons(candidate))
   if (!root || !existsDirectory(root)) reasons.push('repository root is unavailable')
   if (reasons.length) return { eligible: false, reasons }
 
@@ -165,7 +172,7 @@ function candidateCheck ({ root, ledgerRoot, repository, candidate, projects, bo
   return { eligible: reasons.length === 0, reasons, path }
 }
 
-export function inspectRepository (repository, projects, boardRoot) {
+export function inspectRepository (repository, projects, boardRoot, { autoMerged = false } = {}) {
   const root = resolveRepositoryRoot(repository, projects, boardRoot)
   if (!root || !existsDirectory(root)) return { repository: repository.id, root, rows: [], candidates: [], error: 'repository root is unavailable' }
   let rows
@@ -189,6 +196,13 @@ export function inspectRepository (repository, projects, boardRoot) {
     const candidate = entries.find(entry => norm(entry.path ?? '') === norm(row.path ?? ''))
     if (candidate) return { ...row, candidate, result: candidates.find(item => item.candidate === candidate) }
     const primary = norm(row.path ?? '') === norm(root)
+    if (autoMerged && !primary && !row.prunable && existsDirectory(row.path)) {
+      const found = { path: row.path, tickets: ticketsFromName(row.path.split(/[\\/]/).at(-1), row.branch) }
+      const result = found.tickets.length
+        ? candidateCheck({ root, ledgerRoot, repository, candidate: found, projects, boardRoot, rows, ledgerRows, ledgerInventoryError, integrationRef, auto: true })
+        : { eligible: false, reasons: ['--auto-merged: no ticket ID in the worktree name or branch to link it to a DONE ticket'] }
+      return { ...row, candidate: found, autoMerged: true, result }
+    }
     return { ...row, result: { eligible: false, reasons: [primary ? 'primary checkout cannot be removed' : row.prunable || !existsDirectory(row.path) ? 'unavailable worktree; pruning requires explicit abandonment verification' : 'no explicit candidate-to-ticket association in the cleanup manifest'] } }
   })
   for (const entry of entries) if (!rows.some(row => norm(row.path ?? '') === norm(entry.path ?? ''))) {
@@ -197,20 +211,36 @@ export function inspectRepository (repository, projects, boardRoot) {
   return { repository: repository.id, root, ledgerRoot, ledgerRows, rows: inventory, candidates, integrationRef }
 }
 
-export function runWorktreeCleanup ({ manifest, projects, boardRoot, apply = false, prune = false, afterInspect = null, executeGit = run } = {}) {
+// --auto-merged also covers every project checkout that is not already a manifest repository (integration branch: main, else master).
+const withProjectRepositories = (manifest, projects, boardRoot) => {
+  const repos = [...(manifest.repositories ?? [])]
+  const have = new Set(repos.map(r => resolveRepositoryRoot(r, projects, boardRoot)).filter(Boolean).map(norm))
+  for (const p of projects) {
+    if (!p.root || have.has(norm(p.root)) || !existsDirectory(p.root)) continue
+    const main = checkoutBranch(p.root)?.main
+    if (main) repos.push({ id: p.id, root: `project:${p.id}`, integrationBranch: main, ledgerProject: p.id, candidates: [], prune: [] })
+  }
+  return repos
+}
+
+export function runWorktreeCleanup ({ manifest, projects, boardRoot, apply = false, prune = false, autoMerged = false, afterInspect = null, executeGit = run } = {}) {
   const output = []
   const errors = []
   if (prune && !apply) return { output: [], errors: ['--prune requires --apply'], exitCode: 2, removed: [] }
   const removed = []
-  for (const repository of manifest.repositories ?? []) {
-    const report = inspectRepository(repository, projects, boardRoot)
+  let ignoredOnly = 0
+  for (const repository of autoMerged ? withProjectRepositories(manifest, projects, boardRoot) : manifest.repositories ?? []) {
+    const report = inspectRepository(repository, projects, boardRoot, { autoMerged })
     output.push(`\n${report.repository}: ${report.error ?? `${report.rows.length} registered checkout(s)`}`)
     if (report.error) { errors.push(`${report.repository}: ${report.error}`); continue }
     for (const row of report.rows) {
       const label = row.path ?? '(unknown path)'
       const reasons = row.result?.reasons ?? ['checkout could not be inspected']
-      if (!row.result?.eligible) output.push(`REFUSED ${label}: ${reasons.join('; ')}`)
-      else if (!apply) output.push(`ELIGIBLE ${label}: all checks passed; dry run only`)
+      if (!row.result?.eligible) {
+        output.push(`REFUSED ${label}: ${reasons.join('; ')}`)
+        if (row.autoMerged && reasons.length === 1 && reasons[0] === 'ignored files are present') ignoredOnly++
+      }
+      else if (!apply) output.push(`ELIGIBLE ${label}: all checks passed${row.autoMerged ? ` (auto-merged: ${row.candidate.tickets.join(', ')} DONE)` : ''}; dry run only`)
       else {
         let check
         try {
@@ -220,7 +250,7 @@ export function runWorktreeCleanup ({ manifest, projects, boardRoot, apply = fal
           let freshIntegrationRef = null
           try { freshIntegrationRef = executeGit(report.root, ['rev-parse', '--verify', `refs/heads/${repository.integrationBranch}^{commit}`]) } catch {}
           check = candidateCheck({ root: report.root, ledgerRoot: report.ledgerRoot, repository, candidate: row.candidate, projects, boardRoot,
-            rows: freshRows, ledgerRows: freshLedgerRows, ledgerInventoryError: false, integrationRef: freshIntegrationRef })
+            rows: freshRows, ledgerRows: freshLedgerRows, ledgerInventoryError: false, integrationRef: freshIntegrationRef, auto: row.autoMerged === true })
         } catch (error) {
           output.push(`REFUSED ${label}: final Git eligibility recheck failed (${error?.code ?? 'error'}); checkout left untouched; no filesystem fallback was used`)
           continue
@@ -260,6 +290,7 @@ export function runWorktreeCleanup ({ manifest, projects, boardRoot, apply = fal
       }
     }
   }
+  if (ignoredOnly) output.push(`\n${ignoredOnly} auto-merged worktree(s) are refused only because ignored files remain (game content lives in ignored folders; git cannot say it is safe to delete). Check one by hand or add it to the manifest with attestations.`)
   if (!apply) output.unshift('Inventory only. Pass --apply to remove eligible registered worktrees.')
   return { output, errors, exitCode: errors.length ? 1 : 0, removed }
 }

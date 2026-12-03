@@ -220,8 +220,24 @@ export function overview (projects, collector = collect) {
       maintainer: d.maintainer ? { merge: d.maintainer.mergeQueue.length, ghosts: d.maintainer.ghosts.length,
         stale: d.maintainer.stale.length, dirty: d.maintainer.dirty.count, lastSweepAt: d.maintainer.lastSweepAt,
         thinking: d.maintainer.thinking.slice(0, 1) } : null,
-      here: here ? { id: here.id, title: here.title, percent: here.percent } : null, version: d.version }
+      here: here ? { id: here.id, title: here.title, percent: here.percent } : null, version: d.version, ...glance(d) }
   })
+}
+
+// What the All-ports view draws per game: the stage track, what waits on the user, who is working, what closed today.
+export function glance (d, today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' })) {
+  const items = d.items ?? []
+  const text = i => i.plain ?? i.title ?? ''
+  const live = i => i.state !== 'done' && i.state !== 'dropped'
+  return {
+    stages: (d.timeline?.stages ?? []).map(s => ({ id: s.id, title: s.title, state: s.state, percent: s.percent,
+      playable: Boolean(s.playableStage), here: s.id === d.timeline.here })),
+    you: items.filter(i => live(i) && (i.lane === 'U' || (i.state === 'claimed' && i.waitUser)))
+      .map(i => ({ id: i.id, text: text(i), prio: i.prio ?? null })),
+    working: items.filter(i => i.state === 'claimed' && !i.waitUser && !i.waitOn)
+      .map(i => ({ id: i.id, text: text(i), model: i.model ?? null, owner: i.owner ?? null, percent: i.percent ?? null, stale: Boolean(i.staleHours) })),
+    doneToday: items.filter(i => i.state === 'done' && i.date === today).map(i => ({ id: i.id, text: text(i) }))
+  }
 }
 
 const page = data => {
