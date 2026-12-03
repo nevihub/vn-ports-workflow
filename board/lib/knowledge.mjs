@@ -63,10 +63,16 @@ export function recentLessons (limit = 30, file = LESSONS) {
 
 // The only files `npm run kb` reads. Game folders are walked by name, never recursively, so game-data/, re/, ref/,
 // private/, media/ and engine/ can never be searched or printed.
-export function kbFiles (projects) {
+// By default, model-ranking notes (AA-*, CYBER-*), knowledge/reference/* and the BACKLOG/DECISIONS archives are left out
+// (they are large and rarely answer a ticket question); `{ all: true }` (kb --all) searches them too.
+const NOISE_KNOWLEDGE = /^(AA|CYBER)-/i
+const ARCHIVE_DOC = /^(DECISIONS|BACKLOG)-ARCHIVE\.md$/i
+export function kbFiles (projects, { all = false } = {}) {
   const files = []
   const add = (label, path) => { if (existsSync(path)) files.push({ label, path }) }
-  try { for (const f of readdirSync(KNOWLEDGE).filter(f => /\.md$/i.test(f)).sort((a, b) => a.localeCompare(b))) add('knowledge', join(KNOWLEDGE, f)) } catch {}
+  const mdIn = dir => { try { return readdirSync(dir).filter(f => /\.md$/i.test(f)).sort((a, b) => a.localeCompare(b)) } catch { return [] } }
+  for (const f of mdIn(KNOWLEDGE)) if (all || !NOISE_KNOWLEDGE.test(f)) add('knowledge', join(KNOWLEDGE, f))
+  if (all) for (const f of mdIn(join(KNOWLEDGE, 'reference'))) add('knowledge', join(KNOWLEDGE, 'reference', f))
   add('vn-ports', join(VN_ROOT, 'AGENTS.md'))
   for (const p of projects) {
     if (!p.root) continue
@@ -75,6 +81,7 @@ export function kbFiles (projects) {
     let names = []
     try { names = readdirSync(docs).sort((a, b) => a.localeCompare(b)) } catch {}
     for (const f of names) {
+      if (!all && ARCHIVE_DOC.test(f)) continue
       if (/^(DECISIONS|BACKLOG|DECISIONS-ARCHIVE|BACKLOG-ARCHIVE|HISTORY|LESSONS|WORKFLOW|MOBILE.*|.*SPEC.*|COMMANDS)\.md$/i.test(f)) add(p.id, join(docs, f))
     }
   }

@@ -57,6 +57,43 @@ the same headings and fill it as research lands. Never quote game text here.
   The user's Mahoyo boundary defers optional UI/font/comfort features until the complete game passes validation.
 - Details: `Witch on the Holy Night/docs/RESEARCH.md`, `docs/DECISIONS.md`, `upstream.lock.json`.
 
+## Nitroplus Diesel / Mware / N4System (Full Metal Daemon Muramasa, JAST English 1.03)
+
+- PROVEN (census, 13/13): NPK3 v1 archives; AES-256-CBC index and segments with the archive IV, zstd when packed <
+  size. Layout agrees across conscripter-convert `npk.rs` and MwareStuff `NPK File Table.bt`. The key is built in
+  the exe from eight dword stores; `Full Metal Daemon Muramasa/scripts/npk.mjs` reads it at run time (never commit it).
+- PROVEN: scripts are 1,884 compiled Squirrel 2 closures (`SCRP` 16-byte header, then FA FA `RIQS`); exe says
+  "Squirrel 2.2.4 stable". Pictures are WebP under `.png` names; audio Ogg; movies WMV; shaders compiled DXBC.
+- PROVEN (strict parse, 1884/1884): `SCRP` header = u32 16, u32 stream length, u32 stream end; the stream is a
+  stock 2.2.4 closure with the 32-bit layout plus ONE non-stock opcode 0x3D (TOSTRING: `STK(arg0) = tostring(STK(arg1))`, PROVEN
+  from the exe's 62-case VM switch; the VM lives in `muramasa_en.exe`, not `Mware.dll`); after TAIL a constants table (u32 count; u16 len + NUL-terminated
+  name + Squirrel object). Reader: `Full Metal Daemon Muramasa/scripts/lib/closure.mjs`.
+- STRONG route: stock Squirrel 2.2.4 (zlib-style licence) + that one opcode, in WASM + our own built-ins host
+  (Saya-style, not a converter). The "3D" Tsurugi viewer is 46 pre-rendered movies, not meshes.
+- PROVEN (headless boot, E3): `media/script/main.nut`'s top level is the frame loop; the exe runs it as a thread,
+  one wakeup per frame. The title menu is `system/sys_titlelogo.nut` `main` -> `WaitSelect`. Natives are C++
+  functions bound by typed thunks (`mov edx, <fn>; push <name>; call <register helper>`); create/load natives
+  return int (< 0 = failure); vector getters leave results in root `SQMATH_RET_1..3`. `RandomI(a, b)` is Mware
+  `CRandom::GetInt`, inclusive [a, b]. Screen 1024x576 from system.npk `setting.ini` (exe 1280x720 = ini
+  defaults only); saves under `%APPDATA%/Nitroplus/Muramasa/1.00`. Models: `engine/sqhost/natives.sq`.
+- PROVEN: archives mount from a fixed root list plus `FindFirstFileA("patch/*.npk")` only; JAST 1.03 ships its
+  patch npks in the root, so the game never loads them (its photosensitivity screen draws black).
+- STRONG (E5, pixel-exact on static screens): sprites draw at move(x, y) top-left, scale/rotate about setPivot, fade =
+  alpha, higher priority on top; BLEND_MODE_* map onto canvas composite modes. Browser host = the same host C++ built
+  for the web with a synchronous file fetch; scripts name files with other letter case than the archives.
+- PROVEN (E6, exe 0x488980/0x4e5b30): `TokenizeText` turns `#{ruby}base#` into RUBY tags, upper-cases tag names and keys,
+  drops TAB, keeps `&`+next byte, and returns lines of `{text, len}` / `{tag={name, param, value}}` tokens
+  (len = UTF-16 units). Typing: step = slow + (fast-slow)(1-s)^4, slow/fast = 255/(60 t); total ms = 16 A / step.
+  The first text wait is the first `CustomWaitRead` (function_textbox.nut). Mware reads the cursor with
+  GetCursorPos, so a scripted click on the original needs the real cursor moved (capture-ref `-SetCursor`).
+- PROVEN (E7): text is GDI (Mware imports CreateFontW, GetGlyphOutlineW, GetTextMetricsA, AddFontMemResourceEx; no
+  kerning). English face "Droid Serif Muramasa" (font.npk TTF via setting.ini [Font]) at 20 px; fonts register through
+  `g_App.loadSystemFont({name, system_font_name, size, weight, charset, vertical, noAA, bias})`. `setErase(true)` hides
+  sprites and text. Hinted advances measured with GDI: `Full Metal Daemon Muramasa/scripts/font-gdi.mjs`.
+- Not this engine: the 2009 Japanese Muramasa is N2System (NPA/NSS, like Saya). conscripter-convert's English
+  build needs that Japanese install; it is a useful behaviour reference for Diesel details.
+- Details: `Full Metal Daemon Muramasa/docs/DECISIONS.md`.
+
 ## Template for a new engine
 ```
 ## <Engine name> (<game>)

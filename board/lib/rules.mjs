@@ -7,6 +7,11 @@ import { VN_ROOT } from './knowledge.mjs'
 
 export const AGENTS_FILE = join(VN_ROOT, 'AGENTS.md')
 
+// "VN-PORTS-ROOT-AGENTS v10" from the top of AGENTS.md, so the one-line start reminder names the rules the agent loaded.
+export function rulesVersion (agentsFile = AGENTS_FILE) {
+  try { return readFileSync(agentsFile, 'utf8').match(/Rules version:\s*(\S+ v\d+)/)?.[1] ?? null } catch { return null }
+}
+
 export function section (md, heading) {
   const lines = md.replace(/\r\n?/g, '\n').split('\n')
   const start = lines.findIndex(l => l.startsWith('## ') && l.slice(3).startsWith(heading))

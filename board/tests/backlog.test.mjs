@@ -78,7 +78,7 @@ test('goal prints run-together combos: one per folder, sized 2-4, same-folder ex
   const root = mkdtempSync(join(tmpdir(), 'combos-'))
   mkdirSync(join(root, 'docs'))
   writeFileSync(join(root, 'docs', 'BACKLOG.md'), COMBO_LEDGER)
-  const out = execFileSync(process.execPath, [ISSUE, '--root', root, 'goal'], { encoding: 'utf8', cwd: root })
+  const out = execFileSync(process.execPath, [ISSUE, '--root', root, 'goal', '--full'], { encoding: 'utf8', cwd: root })
   // no projects.json entry here, so ties sort by ticket number (real games configure a lane order)
   assert.match(out, /Ready to start: E5, R2, M3, M4, E7, E8, E9/)
   assert.match(out, /Run together \(one writer per folder; \* = give it its own worktree \+ branch\):/)
@@ -390,4 +390,10 @@ test('kb searches and ranks the archive files with the history files', () => {
     const path = join(dir, name); writeFileSync(path, `${name} archivedterm\n`); return { label: 'game', path }
   })
   assert.deepEqual(rankKbFiles(files).map(f => f.path.slice(dir.length + 1)), ['DECISIONS.md', 'BACKLOG-ARCHIVE.md', 'DECISIONS-ARCHIVE.md'])
+})
+
+test('W45: a Proof that can deploy or upload is refused', async () => {
+  const { proofProblem } = await import('../lib/backlog.mjs')
+  for (const c of ['npm run deploy:preview -- --user-said-deploy', 'npm run deploy -- --upload', 'npm run x -- wrangler']) assert.ok(proofProblem(c), c)
+  for (const c of ['npm run check:deploy', 'npm test', 'npm run check:e52']) assert.equal(proofProblem(c), null, c)
 })

@@ -133,6 +133,8 @@ export function setNeeds (md, id, needs) {
 export function proofProblem (cmd) {
   const c = String(cmd ?? '').trim()
   if (!/^npm (?:test|run [\w:.@/-]+)(?: [\w:.@/=,+-]+)*$/.test(c)) return 'a Proof must be `npm run <script> [plain args]` or `npm test` (no shell operators, quotes or variables)'
+  // W45 (mahoyo, 12-03): `issue done` runs the Proof, so a Proof that can upload or deploy would publish on close.
+  if (/\bdeploy:preview\b|--upload\b|--user-said-deploy\b|\bwrangler\b/.test(c)) return 'a Proof must not deploy or upload (issue done runs it)'
   return null
 }
 

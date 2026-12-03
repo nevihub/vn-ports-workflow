@@ -21,7 +21,8 @@ Subahibi's phase plan: `subahibi-port-kit\docs\03-SUBAHIBI-PLAN.md`.
 | **S7 Live** | Split blocks for Cloudflare Pages, deploy script with smoke + shell byte checks. **Agents prepare; the user deploys** (or says "deploy" in chat). | the user's go; live smoke check passes |
 
 ## Every stage, every session
-1. `npm run issue -- goal` to see the stage; `npm run issue -- next --agent <you>` to pick; `claim` before working.
+1. `npm run issue -- start --by "<agent> <worktree>" --model "<model>"` shows the stage (3-line goal), picks and claims the next ticket
+   (`goal` alone is the same 3 lines; `goal --full` the long report; `next --agent <you>` only to look ahead).
 2. Smallest correct change, a test for any non-trivial logic, the game's checks, then a local commit.
 3. `done`, `audit`, `learn` (one line if another port could use it), handoff top block.
 

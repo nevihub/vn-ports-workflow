@@ -17,15 +17,17 @@ import { leaseHours, staleClaim } from './lib/lease.mjs'
 import { describe as describeLock } from './lib/lock-queue.mjs'
 import { formatPremise, premiseNotice, premiseRefusal, VERDICTS } from './lib/premise.mjs'
 import { timeline } from './lib/ledger.mjs'
-import { lock as lockOracles } from './lib/oracles.mjs'
+import { checkoutBranch } from './lib/git-branch.mjs'
+import { lock as lockOracles, lockAdditive } from './lib/oracles.mjs'
 import { loadProjects } from './lib/projects.mjs'
 import { completeAudit, formatGoal, loadProjectState, projectGoal, userAsks } from './lib/project-state.mjs'
-import { ruleCard } from './lib/rules.mjs'
+import { ruleCard, rulesVersion } from './lib/rules.mjs'
 import { worktrees } from './lib/worktrees.mjs'
 
 const fail = msg => { console.error(`issue: ${msg}`); process.exit(1) }
 const str = v => (typeof v === 'string' ? v : undefined)
 
+const SWITCHES = new Set(['full', 'rules', 'additive', 'all', 'dry', 'force', 'json', 'explain'])
 const argv = process.argv.slice(2)
 const positional = []
 const flags = {}
@@ -34,7 +36,8 @@ for (let i = 0; i < argv.length; i++) {
   if (a === '--') continue
   if (a.startsWith('--')) {
     const next = argv[i + 1]
-    flags[a.slice(2)] = next !== undefined && !next.startsWith('--') ? argv[++i] : true
+    // Switches never take a value, so `start --rules E38` keeps E38 as an ID.
+    flags[a.slice(2)] = !SWITCHES.has(a.slice(2)) && next !== undefined && !next.startsWith('--') ? argv[++i] : true
   } else positional.push(a)
 }
 const command = positional.shift() ?? 'list'
@@ -86,9 +89,9 @@ const HELP = `usage: npm run issue [--] <command> [args]          (lanes here: $
  reading
   (bare) | list [--all] [--lane X] [--state open]   items, then the summary line
   start --by "<agent> <worktree>" --model "<actual model>" [--agent claude|codex] [--lane X] [IDs...]
-                                                    one step to begin: goal, pick (or the given IDs), claim, inbox, kb hits, short card
+                                                    one step to begin: goal, pick (or the given IDs), claim, inbox, kb hits; --rules adds the short rule card
   show <ID>                                         one ticket + its Needs/Related one-liners and stage (use this, not the whole file)
-  goal                                              where the game stands: playable?, %, the stage you are in
+  goal [--full]                                     where the game stands in 3 lines (playable?, %, the stage); --full adds tickets, asks, combos and the best order
   next [--agent claude|codex] [--lane X] [--explain] [--json]
                                                     what to work on next (stage, Prio, Needs, agent rules)
   audit [--json]                                    what needs attention after changes (never writes)
@@ -139,6 +142,7 @@ const HELP = `usage: npm run issue [--] <command> [args]          (lanes here: $
   archive [--days 7 | --before YYYY-MM-DD] [--dry]  move notes of long-closed tickets to docs/BACKLOG-ARCHIVE.md and
                                                     older dated decisions to docs/DECISIONS-ARCHIVE.md (tickets stay)
   oracle-lock --by user                             re-hash the checkers, only after the user approves the change in chat
+  oracle-lock --additive --by "<agent>"              lock only brand-new checker files; refuses if any locked one changed or vanished (then --by user)
   learn "<lesson>" [--tags a,b] [--by <agent>]      share a lesson with every port (knowledge/LESSONS.md)`
 
 function listCommand () {
@@ -199,9 +203,17 @@ function showCommand (id) {
   printTicketContext(parse(md), item.id)
 }
 
+const compactGoal = text => {
+  const keep = text.split('\n').filter(l => /^(Playable|Overall|You are here):/.test(l))
+  return keep.length ? keep.join('\n') : text.split('\n')[0]
+}
+
 function goalCommand () {
   const state = loadProjectState(project ?? { id: 'unknown', root }, { root, fresh: true })
-  console.log(formatGoal(projectGoal(state, { laneOrder })))
+  const text = formatGoal(projectGoal(state, { laneOrder }))
+  // Default: the 3-line summary (the full report is ~19 KB on a busy ledger); --full prints everything.
+  console.log(flags.full ? text : compactGoal(text))
+  if (!flags.full) console.log('(issue goal --full: tickets, user asks, run-together combos, best order)')
 }
 
 function nextCommand () {
@@ -253,7 +265,7 @@ function worktreesCommand () {
     console.log(`${s.name}  ${s.branch ?? 'detached'}  ${s.merged ? 'merged' : 'not merged'} · ${dirty} uncommitted · last commit ${days === null ? '?' : `${days}d`} ago`)
     console.log(`  ${s.dir}`)
     if (holds.length) console.log(`  holds: ${holds.join(', ')}${s.merged ? ' (ignored here: merged)' : ''}`)
-    if (s.merged && dirty === 0 && !holds.length) console.log('  cleanup candidate: add it to board/worktree-clean.json, then npm run worktree-clean (board folder)')
+    if (s.merged && dirty === 0 && !holds.length) console.log('  cleanup candidate: npm run worktree-clean -- --auto-merged (board folder; dry run first, --apply to remove)')
   }
 }
 
@@ -386,6 +398,10 @@ function claimCommand (ids, { brief = false } = {}) {
     if (!item.proof) console.log(`no Proof yet - add the command that proves the Gate: npm run issue -- proof ${item.id} "npm run <script>"`)
   }
   console.log('')
+  if (brief && !flags.rules) {
+    console.log(`rules: ${rulesVersion() ?? 'VN-Ports AGENTS.md'} (already in your instructions); add --rules for the short card or run issue rules --lane ${picked[0].lane} for the full one`)
+    return picked
+  }
   console.log(briefClaimCard(picked))
   if (brief) return picked
   const news = unread(channels(), by)
@@ -403,7 +419,7 @@ function startCommand () {
   if (!str(flags.by)) fail('start needs --by "<agent> <worktree>" and --model "<actual model>"')
   const state = loadProjectState(project ?? { id: 'unknown', root }, { root, fresh: true })
   const goal = projectGoal(state, { laneOrder })
-  console.log(formatGoal(goal).split('\n').filter(l => /^(Playable|Overall|You are here):/.test(l)).join('\n'))
+  console.log(compactGoal(formatGoal(goal)))
   const lapsedList = parse(read()).filter(i => !positional.map(x => String(x).toUpperCase()).includes(i.id) && staleClaim(i, { hours: leaseHours(project) }))
   if (lapsedList.length) console.log(`stale claims (lease ${leaseHours(project)} h; take one over only on purpose: issue start <ID>): ${lapsedList.slice(0, 6).map(i => `${i.id} ${i.owner ?? '?'} ${staleClaim(i, { hours: 0 })?.quietHours ?? '?'} h`).join(' · ')}`)
   let ids = positional.slice()
@@ -510,6 +526,7 @@ function doneCommand (id) {
   // The ticket is closed: nobody should hold its claim lock anymore, whoever held it.
   releaseClaim(root, { project: project?.id ?? 'board', ticket: item.id })
   console.log(`${item.id}: ${status}`)
+  console.log(`say in chat (user, 2026-12-01): ***${item.id} TICKET IS DONE YAY!!!***`)
   const ripples = audit(parse(next), { md: next }).filter(f => f.id === item.id && /^ripple|^unblocked/.test(f.code) ||
     (f.code === 'ripple-stage' && f.text.includes(item.id)))
   for (const f of ripples) console.log(`ripple: ${f.text}`)
@@ -736,6 +753,19 @@ function learnCommand () {
   } catch (e) { fail(e.message) }
 }
 
+// Locks only checker files that are new since the lock; anything else (a locked file changed or deleted, no lock yet,
+// nothing new) writes nothing and says so. The lock hashes project.root, so it must be on the default branch.
+function oracleLockAdditive (by) {
+  if (!by) fail('oracle-lock --additive needs --by "<agent>"')
+  if (!project?.oracles?.length) fail(`projects.json lists no "oracles" for ${project?.id ?? 'this folder'}`)
+  const b = checkoutBranch(project.root)
+  if (b?.main && b.branch !== b.main) fail(`--additive hashes ${project.root}, which is on ${b.branch ?? 'a detached HEAD'}, not ${b.main}: run it from the ${b.main} checkout after the merge`)
+  const r = lockAdditive(project, by)
+  if (!r.ok) fail(`nothing locked: ${r.refused.join('; ')}`)
+  console.log(`locked ${r.added.length} new checker file(s) for ${project.id}, no existing hash touched (VN-Ports/oracles.lock.json - commit it in the VN-Ports root repo):\n  ${r.added.join('\n  ')}`)
+  try { post({ channel: project.id, by, kind: 'heads-up', text: `additive checker lock for ${project.id}: ${r.added.length} new file(s) by ${by}` }) } catch {}
+}
+
 // The channels an agent here reads: this game's and the one for all ports.
 function channels () { return [...(project ? [project.id] : []), 'all'] }
 
@@ -772,6 +802,7 @@ function channelCommand () {
 
 function oracleLockCommand () {
   const by = str(flags.by)
+  if (flags.additive) return oracleLockAdditive(by)
   if (!by) fail('oracle-lock needs --by user (re-lock only after the user approves the checker change in chat)')
   if (!project?.oracles?.length) fail(`projects.json lists no "oracles" for ${project?.id ?? 'this folder'}`)
   const n = lockOracles(project, by)
