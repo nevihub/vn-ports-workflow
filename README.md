@@ -1,7 +1,7 @@
 # VN Ports Workflow
 
 A method for porting Windows visual novels to the browser with AI coding agents doing most of the work.
-It runs six ports today, across five engines (N2System, BGI, Artemis, Knife and Diesel/N4System).
+Six ports use it today. They cover five engines: N2System, BGI, Artemis, Knife and Diesel/N4System.
 
 **This repo holds no game.** No scripts, art, voices, movies, executables, fonts or story text. It holds the
 workflow: the stages, the rules agents follow, a ticket board, and starter files for a new game repo. You
@@ -9,40 +9,40 @@ bring a game you own.
 
 ## In one minute
 
-- **You** decide what the port should do and approve anything risky (deploys, costs, deleting data).
-- **Agents** (Claude Code, Codex) do the work: reverse-engineer the engine, rebuild it for the web, test it.
-- **Tickets** carry the work. Each one says in plain words what changes for the player, how "done" is judged
-  (the `Gate:`), and a command that proves it (`Proof:`). A ticket cannot close until its proof passes.
-- **The board** shows every game on one page: stage, progress, what an agent is doing, and what waits on you.
+- **You** decide what the port should do. You also approve anything risky, such as a deploy, a cost or deleting data.
+- **Agents** such as Claude Code and Codex do the work. They reverse-engineer the engine, rebuild it for the web and test it.
+- **Tickets** list the work. Each ticket says in plain words what changes for the player. Its `Gate:` line says how
+  "done" is judged, and its `Proof:` line names a command that proves it. A ticket cannot close until its proof passes.
+- **The board** shows every game on one page: its stage, its progress, what each agent is doing and what needs you.
 
 ```mermaid
 flowchart LR
-    You(["You<br/>decide + approve"]) -- "continue game" --> Agent["Agent<br/>claims a ticket"]
-    Agent --> Work["Work + proof<br/>tests, frames, hashes"]
+    You(["You<br/>decide and approve"]) -- "continue game" --> Agent["Agent<br/>claims a ticket"]
+    Agent --> Work["Work and proof<br/>tests, frames, hashes"]
     Work --> Done["done: proof re-runs<br/>ticket closes"]
-    Done --> Board[("Board<br/>stage + % per game")]
+    Done --> Board[("Board<br/>stage and percent per game")]
     Board -- "needs you" --> You
 ```
 
 ## The stages of a port
 
-Every port walks the same eight stages. Playable comes before phones, and phones before polish.
+Every port goes through the same eight stages. Playable comes before phones, and phones before polish.
 
 ```mermaid
 flowchart LR
     S0["S0 Research<br/>which engine, which files"] --> S1["S1 Safe repo<br/>game files can't leak"]
     S1 --> S2["S2 Boots<br/>runs with no screen"]
-    S2 --> S3["S3 Pictures + words<br/>matches the original"]
-    S3 --> S4["S4 Playable<br/>★ every ending"]
-    S4 --> S5["S5 Phones<br/>touch + iOS audio"]
-    S5 --> S6["S6 Faster + smaller"]
+    S2 --> S3["S3 Pictures and words<br/>matches the original"]
+    S3 --> S4["S4 Playable<br/>every ending"]
+    S4 --> S5["S5 Phones<br/>touch and iOS audio"]
+    S5 --> S6["S6 Faster and smaller"]
     S6 --> S7["S7 Live<br/>you deploy"]
 ```
 
 ## Start a port
 
-1. Read [`AGENTS.md`](AGENTS.md) (the work loop and hard rules) and [`knowledge/PLAYBOOK.md`](knowledge/PLAYBOOK.md)
-   (what each stage needs).
+1. Read [`AGENTS.md`](AGENTS.md) for the work loop and hard rules. Read [`knowledge/PLAYBOOK.md`](knowledge/PLAYBOOK.md)
+   for what each stage needs.
 2. Pick a route in [`docs/PORTING-GUIDE.md`](docs/PORTING-GUIDE.md):
 
    | Route | When | You build |
@@ -50,7 +50,7 @@ flowchart LR
    | A: compile an open engine to WebAssembly | an open engine already runs this game | the web shell, saves, audio |
    | B: write your own engine in TypeScript | no open engine fits | an opcode spec first, then the engine |
 
-   Check the licence first: a GPL engine compiled to WebAssembly means you publish its source.
+   Check the licence first. If you compile a GPL engine to WebAssembly, you must publish its source.
    [`docs/ROUTE-DECISION.md`](docs/ROUTE-DECISION.md) compares a third option.
 3. Make the game repo: `npm run new-port -- <id> "<Full name>" "<engine>"`. It copies [`templates/`](templates/),
    including the content firewall, before anything is committed.
@@ -63,13 +63,13 @@ flowchart LR
 > what `AGENTS.md` says needs the user. Commit locally, never push. Start by reporting Playable yes/no,
 > the stage and %, and the tickets you claimed.
 
-Commands you'll use most (in the game folder unless noted):
+Commands you'll use most. Run them in the game folder unless the table says otherwise.
 
 | Command | Does |
 |---|---|
 | `npm run issue -- start` | claim the next ticket and print the goal |
 | `npm run issue -- done <ID> --note ... --evidence ...` | re-run the ticket's proof and close it |
-| `npm run kb -- "<words>"` (in this repo) | search lessons and notes before solving a problem twice |
+| `npm run kb -- "<words>"` | search lessons and notes before solving a problem twice; run it in this repo |
 | `npm run firewall` | prove no game content is about to be committed |
 | `npm run board` | open the board in your browser |
 
@@ -78,9 +78,9 @@ Commands you'll use most (in the game folder unless noted):
 - **Proof per ticket.** `done` runs the ticket's `Proof:` command and refuses to close on a failure.
 - **Locked checkers.** The scripts that judge the work are hash-locked, so an agent can't loosen a check to pass it.
 - **Review at every merge.** A fresh agent reads the merged code against
-  [`knowledge/REVIEW.md`](knowledge/REVIEW.md): broken old saves, stale caches, unlike the original, leaked game
-  content. Each finding gets an answer before the merge lands.
-- **Own eyes for visuals.** A fix to what the player sees needs before/after frames, compared with the original
+  [`knowledge/REVIEW.md`](knowledge/REVIEW.md). It looks for broken old saves, stale caches, differences from the
+  original and leaked game content. The merging agent answers each finding before the merge.
+- **Frames for visual fixes.** A fix to what the player sees needs frames from before and after, compared with the original
   game where it can be captured. Matching hashes prove stability, not likeness.
 - **Evidence labels.** Reverse-engineering claims are marked `PROVEN`, `STRONG` or `LEAD`. One source is a lead.
 
@@ -99,8 +99,8 @@ Commands you'll use most (in the game folder unless noted):
 ## Rules that matter most
 
 - Game files live only in ignored folders. The firewall runs before every commit.
-- Story text and dialogue are never printed: not in code, docs, tests or commits. Cite `file:line` instead.
-- The original game install is never modified.
+- Nobody prints story text or dialogue in code, docs, tests or commits. Cite `file:line` instead.
+- Nobody modifies the original game install.
 - Agents commit locally. You push and deploy.
 
-Standing choices, so agents don't stop to ask: [`knowledge/DEFAULTS.md`](knowledge/DEFAULTS.md).
+[`knowledge/DEFAULTS.md`](knowledge/DEFAULTS.md) lists the standing choices, so agents don't stop to ask.
