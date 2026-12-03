@@ -2,7 +2,7 @@
   "note": "Last local VN-Ports commits synced here by scripts/public-sync.mjs",
   "sources": {
     "root": "a02b3511ca0402828d1cbfff39137320c62af0b2",
-    "board": "ce06e8edf9ee43b817d253265bcd45b6763fbe03"
+    "board": "16a3a5beedfa27db9f6403a7c184af135d43384c"
   },
   "held": {
     "board/README.md": {
@@ -12,7 +12,7 @@
       "file": "README.md",
       "since": "d73f7f43953c9217cc3df2da14d11c50872895fc",
       "why": "conflicts with public-only edits; merge by hand",
-      "review": "git -C \"board\" diff d73f7f4 ce06e8e -- \"README.md\""
+      "review": "git -C \"board\" diff d73f7f4 16a3a5b -- \"README.md\""
     },
     "knowledge/REVIEW.md": {
       "kind": "file",

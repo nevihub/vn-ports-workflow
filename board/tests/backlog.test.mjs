@@ -391,3 +391,9 @@ test('kb searches and ranks the archive files with the history files', () => {
   })
   assert.deepEqual(rankKbFiles(files).map(f => f.path.slice(dir.length + 1)), ['DECISIONS.md', 'BACKLOG-ARCHIVE.md', 'DECISIONS-ARCHIVE.md'])
 })
+
+test('W45: a Proof that can deploy or upload is refused', async () => {
+  const { proofProblem } = await import('../lib/backlog.mjs')
+  for (const c of ['npm run deploy:preview -- --user-said-deploy', 'npm run deploy -- --upload', 'npm run x -- wrangler']) assert.ok(proofProblem(c), c)
+  for (const c of ['npm run check:deploy', 'npm test', 'npm run check:e52']) assert.equal(proofProblem(c), null, c)
+})
