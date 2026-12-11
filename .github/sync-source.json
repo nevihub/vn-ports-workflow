@@ -1,8 +1,8 @@
 {
   "note": "Last local VN-Ports commits synced here by scripts/public-sync.mjs",
   "sources": {
-    "root": "eed85e9debf7a61ac4ce43729e3aa49cfb350d99",
-    "board": "491be99d7b8f8b8ffe8a3515c84ce2f90e8f0508"
+    "root": "f813dfbae4213a5656d1d70e29e07ee110173001",
+    "board": "19b6d4057340a9489f8a7b1e6d1f21d4342a00a2"
   },
   "held": {
     "board/README.md": {
@@ -12,7 +12,7 @@
       "file": "README.md",
       "since": "d73f7f43953c9217cc3df2da14d11c50872895fc",
       "why": "conflicts with public-only edits; merge by hand",
-      "review": "git -C \"board\" diff d73f7f4 491be99 -- \"README.md\""
+      "review": "git -C \"board\" diff d73f7f4 19b6d40 -- \"README.md\""
     },
     "board/issue.mjs": {
       "kind": "file",
@@ -21,7 +21,7 @@
       "file": "issue.mjs",
       "since": "16a3a5beedfa27db9f6403a7c184af135d43384c",
       "why": "conflicts with public-only edits; merge by hand",
-      "review": "git -C \"board\" diff 16a3a5b 491be99 -- \"issue.mjs\""
+      "review": "git -C \"board\" diff 16a3a5b 19b6d40 -- \"issue.mjs\""
     },
     "knowledge/WORKFLOW-NOTES.md": {
       "kind": "file",
@@ -30,7 +30,7 @@
       "file": "knowledge/WORKFLOW-NOTES.md",
       "since": "3a4a99816972c4d9f6a56302bc8e991f68c6086d",
       "why": "new local file; add it by hand if it is reusable",
-      "review": "git -C \".\" diff 3a4a998 eed85e9 -- \"knowledge/WORKFLOW-NOTES.md\""
+      "review": "git -C \".\" diff 3a4a998 f813dfb -- \"knowledge/WORKFLOW-NOTES.md\""
     },
     "knowledge/DEFAULTS.md": {
       "kind": "file",
@@ -39,7 +39,7 @@
       "file": "knowledge/DEFAULTS.md",
       "since": "3a4a99816972c4d9f6a56302bc8e991f68c6086d",
       "why": "conflicts with public-only edits; merge by hand",
-      "review": "git -C \".\" diff 3a4a998 eed85e9 -- \"knowledge/DEFAULTS.md\""
+      "review": "git -C \".\" diff 3a4a998 f813dfb -- \"knowledge/DEFAULTS.md\""
     },
     "knowledge/NEW-PC-SETUP.md": {
       "kind": "file",
@@ -48,7 +48,7 @@
       "file": "knowledge/NEW-PC-SETUP.md",
       "since": "e142a4bfa1d53db97488f2ec1189c79c2b7df1ff",
       "why": "the public copy is missing (removed there or never synced)",
-      "review": "git -C \".\" diff e142a4b eed85e9 -- \"knowledge/NEW-PC-SETUP.md\""
+      "review": "git -C \".\" diff e142a4b f813dfb -- \"knowledge/NEW-PC-SETUP.md\""
     },
     "knowledge/README.md": {
       "kind": "file",
@@ -57,7 +57,7 @@
       "file": "knowledge/README.md",
       "since": "81795439bba3762dfa0f0d5af2fe826a942b7325",
       "why": "new text contains a private host name",
-      "review": "git -C \".\" diff 8179543 eed85e9 -- \"knowledge/README.md\""
+      "review": "git -C \".\" diff 8179543 f813dfb -- \"knowledge/README.md\""
     },
     "knowledge/TEMPLATES.md": {
       "kind": "file",
@@ -66,7 +66,7 @@
       "file": "knowledge/TEMPLATES.md",
       "since": "3a4a99816972c4d9f6a56302bc8e991f68c6086d",
       "why": "conflicts with public-only edits; merge by hand",
-      "review": "git -C \".\" diff 3a4a998 eed85e9 -- \"knowledge/TEMPLATES.md\""
+      "review": "git -C \".\" diff 3a4a998 f813dfb -- \"knowledge/TEMPLATES.md\""
     },
     "board/tests/release.test.mjs": {
       "kind": "file",
@@ -75,61 +75,61 @@
       "file": "tests/release.test.mjs",
       "since": "16a3a5beedfa27db9f6403a7c184af135d43384c",
       "why": "waits for the held issue.mjs (code publishes together)",
-      "review": "git -C \"board\" diff 16a3a5b 491be99 -- \"tests/release.test.mjs\""
+      "review": "git -C \"board\" diff 16a3a5b 19b6d40 -- \"tests/release.test.mjs\""
     },
     "lesson:257fbcf6e3cd": {
       "kind": "lesson",
       "why": "edited version of a published lesson; replace the old line by hand",
       "label": "2026-10-18 [subahibi] (models, budget) line 212 lesson:257fbcf6e3cd",
-      "review": "knowledge/LESSONS.md line 212 at root eed85e9"
+      "review": "knowledge/LESSONS.md line 212 at root f813dfb"
     },
     "lesson:cc61ac99fde5": {
       "kind": "lesson",
       "why": "edited version of a published lesson; replace the old line by hand",
       "label": "2026-10-18 [subahibi] (models, budget, lanes) line 214 lesson:cc61ac99fde5",
-      "review": "knowledge/LESSONS.md line 214 at root eed85e9"
+      "review": "knowledge/LESSONS.md line 214 at root f813dfb"
     },
     "lesson:11941d08b8e0": {
       "kind": "lesson",
       "why": "edited version of a published lesson; replace the old line by hand",
       "label": "2026-10-20 [vn-ports] (models, cyber, benchmarks) line 275 lesson:11941d08b8e0",
-      "review": "knowledge/LESSONS.md line 275 at root eed85e9"
+      "review": "knowledge/LESSONS.md line 275 at root f813dfb"
     },
     "lesson:78fbbace857a": {
       "kind": "lesson",
       "why": "lesson not marked proven (LEAD/STRONG/untested/not yet/probably...)",
       "label": "2026-10-31 [sakura] (touch, export, artemis, ios) line 348 lesson:78fbbace857a",
-      "review": "knowledge/LESSONS.md line 348 at root eed85e9"
+      "review": "knowledge/LESSONS.md line 348 at root f813dfb"
     },
     "lesson:b0a2f05aa75c": {
       "kind": "lesson",
       "why": "lesson not marked proven (LEAD/STRONG/untested/not yet/probably...)",
       "label": "2026-11-09 [mahoyo] (packaging, assets, quality, verification) line 406 lesson:b0a2f05aa75c",
-      "review": "knowledge/LESSONS.md line 406 at root eed85e9"
+      "review": "knowledge/LESSONS.md line 406 at root f813dfb"
     },
     "lesson:f06115511e39": {
       "kind": "lesson",
       "why": "lesson not marked proven (LEAD/STRONG/untested/not yet/probably...)",
       "label": "2026-11-26 [mahoyo] (webkit, ios, movie, video) line 451 lesson:f06115511e39",
-      "review": "knowledge/LESSONS.md line 451 at root eed85e9"
+      "review": "knowledge/LESSONS.md line 451 at root f813dfb"
     },
     "lesson:25829ca5553e": {
       "kind": "lesson",
       "why": "lesson not marked proven (LEAD/STRONG/untested/not yet/probably...)",
       "label": "2026-11-28 [muramasa] (fonts, gdi, text-layout, measurement) line 462 lesson:25829ca5553e",
-      "review": "knowledge/LESSONS.md line 462 at root eed85e9"
+      "review": "knowledge/LESSONS.md line 462 at root f813dfb"
     },
     "lesson:f2aee65d656d": {
       "kind": "lesson",
       "why": "same date/tags as a removed published lesson; review whether it replaces it",
       "label": "2026-11-29 [muramasa] (squirrel, compiler, utf8, text) line 481 lesson:f2aee65d656d",
-      "review": "knowledge/LESSONS.md line 481 at root eed85e9"
+      "review": "knowledge/LESSONS.md line 481 at root f813dfb"
     },
     "lesson:f2cad9f02bcb": {
       "kind": "lesson",
       "why": "lesson contains a home folder path",
       "label": "2026-12-02 [mahoyo] (oracles, worktree, t3) line 497 lesson:f2cad9f02bcb",
-      "review": "knowledge/LESSONS.md line 497 at root eed85e9"
+      "review": "knowledge/LESSONS.md line 497 at root f813dfb"
     }
   }
 }
