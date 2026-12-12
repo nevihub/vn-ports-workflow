@@ -2,8 +2,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { hostname, tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { acquireIntegrationLock } from '../lib/integration-lock.mjs'
 import { fileURLToPath } from 'node:url'
 
 const script = fileURLToPath(new URL('../merge.mjs', import.meta.url))
@@ -30,6 +31,9 @@ test('local integration preserves both histories and refuses conflicts, dirty ta
   const q = queue()
   git('worktree', 'add', '--detach', worker, q.commit)
   assert.throws(() => cli('check', worker, q.base, receipt))
+  assert.throws(() => execFileSync(process.execPath, [script, 'check', worker, q.tree, receipt], {
+    stdio: 'pipe', env: { ...process.env, VN_PORTS_NO_RUN_HOST: hostname() }
+  }), e => e.stderr.toString().includes('Use a development worker'))
   cli('check', worker, q.tree, receipt)
   const land = () => cli('land', repo, 'task', receipt, 'Review: fixture clean')
   assert.throws(() => cli('land', repo, 'task', receipt))
@@ -49,4 +53,15 @@ test('local integration preserves both histories and refuses conflicts, dirty ta
   commit('new base')
   assert.throws(() => cli('queue', repo, 'other'))
   assert.equal(git('status', '--porcelain'), '')
+})
+
+test('a dead owner is recovered while live contenders remain excluded', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'vn-lock-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const pid = execFileSync(process.execPath, ['-p', 'process.pid'], { encoding: 'utf8' }).trim()
+  mkdirSync(join(dir, 'vn-integration.lock', hostname() + '-' + pid), { recursive: true })
+  const release = acquireIntegrationLock(dir, 3000)
+  assert.throws(() => acquireIntegrationLock(dir, 50), /Integration busy/)
+  release()
+  acquireIntegrationLock(dir)()
 })
