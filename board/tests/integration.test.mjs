@@ -7,6 +7,22 @@ import { join } from 'node:path'
 import { acquireIntegrationLock } from '../lib/integration-lock.mjs'
 import { fileURLToPath } from 'node:url'
 
+import { workerAllowed } from '../lib/worker-policy.mjs'
+
+test('worker policy respects mixed case exclusions and refuses invalid settings', t => {
+  const root = mkdtempSync(join(tmpdir(), 'vn-policy-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const file = join(root, 'policy.json')
+  assert.equal(workerAllowed(file), true)
+  assert.equal(workerAllowed(file, true), false)
+  for (const value of ['{', '{}', '{"noRunHosts":[42]}', JSON.stringify({ noRunHosts: [hostname().toUpperCase()] })]) {
+    writeFileSync(file, value)
+    assert.equal(workerAllowed(file), false)
+  }
+  writeFileSync(file, '{"noRunHosts":[]}')
+  assert.equal(workerAllowed(file, true), true)
+})
+
 const script = fileURLToPath(new URL('../merge.mjs', import.meta.url))
 test('local integration preserves both histories and refuses conflicts, dirty targets and outdated receipts', t => {
   const root = mkdtempSync(join(tmpdir(), 'vn-integrate-'))
