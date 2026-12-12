@@ -5,16 +5,16 @@ You were given a repo URL and a game path, nothing else. This is the whole onboa
 live in this repo (no scripts, art, audio, exes, fonts, story text); you bring your own
 legally owned game, and game data lives only in ignored folders.
 
-1. **Land.** Clone the repo, `cd` into the game folder. Confirm the toolchain: `npm run doctor`
+1. **Land.** Start at the workflow root. Enter the generated game folder. Confirm the toolchain: `npm run doctor`
    (read-only preflight; `--strict` in CI). If it reports missing required tooling, stop there.
 2. **Rules.** Read `AGENTS.md` (the work loop + hard rules), then the game's own `AGENTS.md`.
 3. **State.** Read the game's `HANDOFF.md` top block, then `git status` and `git log -5`.
    Never discard work you did not write; one writer per checkout (parallel agents use worktrees).
 4. **Goal.** `npm run issue -- goal` — Playable yes/no, board %, current stage. Say it in one line:
    "advance \<stage> by finishing \<tickets>".
-5. **Learn first.** `npm run kb -- "<words>"` plus the lesson log at the end of
+5. **Learn first.** From the workflow root run `npm run kb -- "<words>"` plus the lesson log at the end of
    `knowledge/LESSONS.md` — another port likely solved your problem already.
-6. **Pick.** `npm run issue -- next --agent <you>` (skips claimed, blocked, `U`, unmet `Needs:`,
+6. **Pick.** Back in the game folder run `npm run issue -- start --by "<agent> <worktree>" --model "<actual model>"` to claim directly. To preview first use `npm run issue -- next --agent <you>` (skips claimed, blocked, `U`, unmet `Needs:`,
    other worktrees). `claim` before working and record `--model "<actual model>"`.
    Give the ticket a `Proof:` (`npm run <script>`) if it has none.
 7. **Work and prove.** Meet the `Gate:` with measured evidence (counts, hashes, report paths —

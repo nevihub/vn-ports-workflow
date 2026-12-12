@@ -325,6 +325,7 @@ const prioCls = { P1: 'p1', P2: 'p2', P3: 'p3' }
 const snapshot = window.__BOARD__ ?? null
 const liveMode = !snapshot
 
+let syncHealth = null
 let projects = []          // overview rows
 let data = null            // the selected project's data
 const seen = new Map()
@@ -584,6 +585,12 @@ function renderOverview () {
   const doneToday = projects.reduce((n, p) => n + (p.doneToday ?? []).length, 0)
   const playable = projects.filter(p => p.playable?.yes).length
   document.getElementById('stats').innerHTML = `<b>${projects.length} games</b> · pick one for its big picture`
+  if (syncHealth) {
+    const { held, code, oldestDays, blocked, unavailable } = syncHealth
+    const age = oldestDays == null ? '' : ` · oldest observed hold ${oldestDays}d`
+    document.getElementById('stats').textContent += unavailable ? ' · Sync unavailable' :
+      ` · Sync${blocked ? ' blocked' : ''} · ${held} held (${code} code files)${age}`
+  }
   const stats = `<div class="ostats">
     <div class="ostat play"><b>${playable} / ${projects.length}</b><span>games playable</span></div>
     <div class="ostat you"><b>${youAll.length}</b><span>things waiting on you</span></div>
@@ -814,6 +821,7 @@ const tick = async () => {
     if (ov.pageVersion && window.__PAGE_V__ && ov.pageVersion !== window.__PAGE_V__ && Date.now() - lastReload > 10000) {
       lastReload = Date.now(); location.reload(); return
     }
+    syncHealth = ov.sync
     projects = ov.projects
     if (route.p !== 'all' && !projects.some(p => p.id === route.p)) route.p = 'all'
     if (route.p !== 'all') data = await (await fetch(`/data.json?p=${encodeURIComponent(route.p)}`, { cache: 'no-store' })).json()
@@ -838,6 +846,7 @@ setInterval(() => {
 
 readRoute()
 if (snapshot) {
+  syncHealth = snapshot.sync
   projects = snapshot.projects
   data = snapshot.data[route.p] ?? null
   lastGot = Date.now()

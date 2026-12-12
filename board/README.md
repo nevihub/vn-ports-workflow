@@ -48,7 +48,7 @@ worktree edits its own copy. Library: `lib/backlog.mjs` (writers, `rankNext`), p
   tickets to re-check after something finished (24 h), stale claims (6 h lease, `beat` renews), dependency loops and missing tickets,
   stage weights != 100, tickets on no stage or two stages, finished-but-unmerged worktree work, missing Plain/Gate,
   doubled note dates, CRLF, control characters. Each finding may carry a `suggest:` command.
-- `claim/progress/note/done/block/drop/reopen/plain/rate/needs/new` - edit one item's lines; `done` prints ripples.
+- `claim/progress/note/done/block/release/drop/reopen/plain/rate/needs/new` - edit one item's lines; `done` prints ripples.
 - `learn "<lesson>" --tags a,b` - appends to `..\knowledge\LESSONS.md` (refuses story-like text).
 
 ## Coordination between parallel agents
@@ -166,3 +166,9 @@ An empty `next` always prints why each card was skipped.
 
 Add a game: `npm run new-port`, or one entry in `projects.json` (id, name, aliases, candidate paths, lanes, prompt
 rules, models). Tests: `npm test` (parser, timeline, CLI, audit, search, scaffold, and the real ledgers).
+
+## Review and claim management
+
+Use `npm run issue -- release <ID>` in the game to hand a claim back. Dropping ends it for everyone.
+From the board directory, use `npm run review -- brief --project <id> --head <branch>` for a merge brief,
+`log` to record findings and `stats` to check reviewer accuracy. Evaluation cases require local fixtures.

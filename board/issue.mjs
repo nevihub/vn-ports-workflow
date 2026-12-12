@@ -131,7 +131,8 @@ const HELP = `usage: npm run issue [--] <command> [args]          (lanes here: $
   recovery <ID> --unblock "what would allow a retry" [--related E12,U4] [--topics timing,worker]
   reviewed <ID> "what evidence was checked / why it still waits"  date the review without reopening
   block <ID> --reason ".."                          after 2 failed gate attempts; write the evidence in HANDOFF
-  drop <ID> --reason ".."                           no longer worth doing
+  release <ID> [--note ".."] [--by "<agent>"]       give your claim back: OPEN again for the next agent (never drop for this)
+  drop <ID> --reason ".."                           no longer worth doing, for everyone (a claimed ticket needs --force)
   reopen <ID>                                       back to OPEN
   plain <ID> "text"                                 the jargon-free sentence the user reads on the board
   gate <ID> "text"                                  how we know it is done (done refuses without it, unless waived)
@@ -429,6 +430,7 @@ function startCommand () {
     const { ready } = rankNext(items, { agent, lane: str(flags.lane), rules: agentRules, laneOrder, elsewhere: elsewhereNow(items).claims })
     if (!ready.length) { console.log(''); nextCommand(); return }
     ids = [ready[0].id]
+    console.log(`no ID given: picked ${ready[0].id}, the top ready ticket. Meant another? npm run issue -- release ${ready[0].id}, then issue start <ID>`)
     if (ready.length > 1) console.log(`also ready: ${ready.slice(1, 5).map(i => i.id).join(', ')} (claim related ones together: issue start ${ready[0].id} <ID>...)`)
   }
   console.log('')
@@ -539,6 +541,10 @@ function setStateCommand (id, cmd, prefix) {
   if (!reason) fail(`${cmd} needs --reason "..."`)
   const md = read()
   const item = getItem(md, id, cmd)
+  // Agents reached for drop to give a claim back (12-04: E52 ended up DROPPED); release is the command for that.
+  if (cmd === 'drop' && item.state === 'claimed' && !flags.force) {
+    fail(`${item.id} is claimed by ${item.owner ?? '?'}. To give it back: npm run issue -- release ${item.id}. drop ends the ticket for everyone (--force if that is meant)`)
+  }
   let next = setStatus(md, item.id, `${prefix}: ${reason}`)
   if (cmd === 'block') next = setFields(next, item.id, { BlockedAt: new Date().toISOString(), Reviewed: '',
     Unblock: str(flags.unblock), Related: str(flags.related), Topics: str(flags.topics) })
@@ -643,6 +649,20 @@ function reopenCommand (id) {
   write(setFields(setStatus(md, item.id, 'OPEN'), item.id, { Progress: '', ProgressAt: '', AliveAt: '', Eta: '' }))
   releaseClaim(root, { project: project?.id ?? 'board', ticket: item.id })
   console.log(`${item.id}: OPEN (claim lock released - claim again to take it)`)
+}
+
+// Gives a claim back without ending the ticket; a note keeps what was learned for the next agent.
+function releaseCommand (id) {
+  let md = read()
+  const item = getItem(md, id, 'release')
+  if (item.state !== 'claimed') fail(`${item.id} is ${item.state}, not claimed - nothing to release`)
+  md = setFields(setStatus(md, item.id, 'OPEN'), item.id, { Model: '', Progress: '', ProgressAt: '', AliveAt: '', Eta: '' })
+  const note = str(flags.note) ?? (positional.slice(1).join(' ').trim() || null)
+  const by = str(flags.by)
+  md = appendNote(md, item.id, `${localDateTime()}${by ? ` ${by}:` : ''} released the claim of ${item.owner ?? '?'}${note ? `; ${note}` : ''}`.slice(0, 600))
+  write(md)
+  releaseClaim(root, { project: project?.id ?? 'board', ticket: item.id, owner: item.owner })
+  console.log(`${item.id}: OPEN (claim released; a note records it)`)
 }
 
 function metadataCommand (id, kind) {
@@ -836,6 +856,7 @@ switch (command) {
   case 'eta': etaCommand(positional[0]); break
   case 'needs': needsCommand(positional[0]); break
   case 'reopen': reopenCommand(positional[0]); break
+  case 'release': releaseCommand(positional[0]); break
   case 'model': case 'summary': case 'recovery': metadataCommand(positional[0], command); break
   case 'reviewed': reviewedCommand(positional[0]); break
   case 'learn': learnCommand(); break
@@ -851,5 +872,5 @@ switch (command) {
   default: fail(`unknown command "${command}"\n${HELP}`)
 }
 if (command === 'list' && positional.length === 0 && !Object.keys(flags).some(f => !['project', 'root'].includes(f))) {
-  console.log('\ncommands: npm run issue -- start|list|show|goal|next|audit|rules|inbox|say|channel|new|claim|beat|premise|locks|progress|eta|note|done|block|drop|reopen|plain|gate|rate|needs|proof|prove|learn|help')
+  console.log('\ncommands: npm run issue -- start|list|show|goal|next|audit|rules|inbox|say|channel|new|claim|beat|premise|locks|progress|eta|note|done|block|release|drop|reopen|plain|gate|rate|needs|proof|prove|learn|help')
 }

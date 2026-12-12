@@ -1,7 +1,7 @@
 // Other checkouts (git worktrees) of a project and its recent commit times - read-only, cached 15 s. Worktrees often
 // live outside VN-Ports (~/.codex/worktrees, ~/.local/share/opencode/worktree), so everything goes through git.
 import { execFile, execFileSync } from 'node:child_process'
-import { statSync } from 'node:fs'
+import { realpathSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { mapLimit } from './async-pool.mjs'
@@ -81,6 +81,8 @@ export async function refreshWorktrees (root) {
 }
 
 function parseBlocks (root, porcelain) {
+  // On macOS Git returns /private/var even when the caller opened /var.
+  try { root = realpathSync.native(root) } catch {}
   const blocks = porcelain.split(/\r?\n\r?\n/)
   const rootHead = blocks.find(b => norm(b.match(/^worktree (.+)$/m)?.[1]?.trim() ?? '') === norm(root))?.match(/^HEAD ([0-9a-f]+)$/m)?.[1] ?? null
   const entries = []

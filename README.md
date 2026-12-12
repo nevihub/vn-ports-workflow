@@ -52,13 +52,13 @@ flowchart LR
 
    Check the licence first. If you compile a GPL engine to WebAssembly, you must publish its source.
    [`docs/ROUTE-DECISION.md`](docs/ROUTE-DECISION.md) compares a third option.
-3. Make the game repo: `npm run new-port -- <id> "<Full name>" "<engine>"`. It copies [`templates/`](templates/),
-   including the content firewall, before anything is committed.
+3. Make the game repo: `npm run new-port -- <id> "<Full name>" "<engine>"`. The generator writes the starter files,
+   including the content firewall, before anything is committed. [Optional templates](templates/) are separate.
 4. Hand it to an agent with the prompt below.
 
 ## Send an agent
 
-> Clone `<repo-url>`, `cd <game-folder>`, read `docs/AGENT-START.md` and follow it.
+> Clone `<repo-url>`, `cd <game-folder>`, then follow [the start guide](docs/AGENT-START.md) at the workflow root (`../docs/AGENT-START.md` for a direct child).
 > Run `npm run issue -- goal` first, then the loop. Decide with `knowledge/DEFAULTS.md`; ask me only for
 > what `AGENTS.md` says needs the user. Commit locally, never push. Start by reporting Playable yes/no,
 > the stage and %, and the tickets you claimed.
@@ -67,7 +67,7 @@ Commands you'll use most. Run them in the game folder unless the table says othe
 
 | Command | Does |
 |---|---|
-| `npm run issue -- start` | claim the next ticket and print the goal |
+| `npm run issue -- start --by "<agent> <worktree>" --model "<actual model>"` | claim the next ticket and print the goal |
 | `npm run issue -- done <ID> --note ... --evidence ...` | re-run the ticket's proof and close it |
 | `npm run kb -- "<words>"` | search lessons and notes before solving a problem twice; run it in this repo |
 | `npm run firewall` | prove no game content is about to be committed |
@@ -91,7 +91,7 @@ Commands you'll use most. Run them in the game folder unless the table says othe
 | [`AGENTS.md`](AGENTS.md) | work loop and hard rules; agents read it first |
 | [`knowledge/`](knowledge/) | stages, defaults, review rules, engine notes, lessons from all ports |
 | [`board/`](board/) | ticket CLI (`issue.mjs`), board page (`board.mjs`), search (`kb.mjs`), code review (`review.mjs`), new-game scaffold |
-| [`templates/`](templates/) | starter game repo: firewall, proofs, PWA shell, touch input, asset packing, build |
+| [`templates/`](templates/) | optional components for a game repo including the firewall, proofs, PWA shell, touch input, asset packing, build |
 | [`docs/`](docs/) | porting guide, route choice, per-ticket checklist, engines side by side |
 | [`examples/`](examples/) | a small sample ticket ledger and decision log |
 | [`scripts/`](scripts/) | `check-repo-clean.mjs`, which proves no game content is in this repo |
@@ -104,3 +104,33 @@ Commands you'll use most. Run them in the game folder unless the table says othe
 - Agents commit locally. You push and deploy.
 
 [`knowledge/DEFAULTS.md`](knowledge/DEFAULTS.md) lists the standing choices, so agents don't stop to ask.
+
+## Daily commands
+
+Run these at the workflow root. Use the game ID from the board. Use a short dedicated branch
+name and a new absolute path outside this folder. For app-managed worktrees, use the app to
+create or retire them. The workspace command creates just one Git worktree from main or master.
+
+```text
+npm run health
+npm run workspace -- <project> task/<ticket> <absolute-path>
+npm run begin -- <project> <ticket> --root <absolute-path> --by "<agent> <worktree>" --model "<actual model>"
+npm run context -- <project> <ticket> --root <absolute-path>
+npm run finish -- <project> <ticket> --root <absolute-path> --note "<outcome>" --before "<gap>" --after "<result>" --evidence "<checks>"
+```
+
+Begin checks the checkout and delegates the claim, inbox and knowledge search to the ticket CLI.
+Omit the ticket for the next ready item. A scheduler can supply `VN_PORTS_MACHINES` as a JSON array
+of eligible worker snapshots with `label`, `eligible`, `at` (epoch milliseconds), `workers`, `cpuCount`,
+`cpuUsedPercent`, `memoryAvailableGb` and `pressure.cpu`. Supply only independent physical machines.
+The recommendation expires in 60 seconds. It never transfers a checkout or starts a remote job.
+Without snapshots, check load separately. Run finish on the worker with the prepared checkout.
+It checks handoff size and evidence, runs the firewall and the ticket proof, closes the ticket
+and audits the result. Review the audit separately. No automatic commit, merge or publication.
+
+Health lists expired claims, worktree counts, document warnings and estimated savings for notes
+older than seven days. Use `npm run issue -- archive --dry` in the game to preview, then
+`npm run issue -- archive` in a dedicated checkout. Review both archives before committing.
+Search older decisions and evidence from the workflow root with `npm run kb -- "<terms>" --all`.
+
+Use `npm run test:all` on a development worker for the firewall, board and template tests.

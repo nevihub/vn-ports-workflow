@@ -34,3 +34,10 @@ scripts for the old game's markers (`saya`, `.npa`, `5317`, `example.com`);
 | `src/archive/sha256.ts` | portable SHA-256 for non-secure contexts | none |
 | `tsconfig.json`, `vite.config.ts` | strict TS, Vite (ignores `**/re/**` in watch) | none: the port comes from `build.devPort` |
 | `docs/recipes/` | optional workflow recipes from addyosmani/agent-skills (MIT): debugging, TDD, doubt-driven review. Not auto-enabled; copy only into projects that need them | none; apply the overrides in its README |
+
+## WASM build pairing
+
+Copy `templates/scripts/check-build-pairing.mjs` and its test for WASM ports.
+Stamp the glue at build time with `--stamp`, then run
+`node scripts/check-build-pairing.mjs --dist dist --require-stamp` before deployment.
+Verify that the deployed pair loads in the browser too.

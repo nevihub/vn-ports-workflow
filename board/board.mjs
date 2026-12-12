@@ -28,11 +28,13 @@ import { oracleFindingsAsync } from './lib/oracles.mjs'
 import { read as readChannel } from './lib/channel.mjs'
 import { recentLessons } from './lib/knowledge.mjs'
 import { loadProjects } from './lib/projects.mjs'
+import { syncSummary } from './lib/operations.mjs'
 import { cachedPage } from './lib/page-cache.mjs'
 import { completeAudit, loadProjectState, projectGoal, waitStates } from './lib/project-state.mjs'
 
 const SELF = fileURLToPath(import.meta.url)
 const HERE = dirname(SELF)
+const syncHealth = () => memo('sync-health', 30000, () => syncSummary(join(HERE, '..', '.public-sync', 'state.json')))
 const PAGE_PATH = join(HERE, 'board-page.html')
 const APP = 'vn-ports-board'
 const PORTS = [5461, 5462, 5463, 5464, 5465, 5466, 5467, 5468]
@@ -347,7 +349,7 @@ function serve () {
     }
     if (url.pathname === '/projects.json') {
       const list = overview(loadProjects(), collectCached)
-      return send(200, 'application/json', JSON.stringify({ type: 'overview', pageVersion: cachedPage(PAGE_PATH).version, projects: list, lessons: memo('lessons30', 2000, () => recentLessons(30)), messages: allMessages() }))
+      return send(200, 'application/json', JSON.stringify({ type: 'overview', sync: syncHealth(), pageVersion: cachedPage(PAGE_PATH).version, projects: list, lessons: memo('lessons30', 2000, () => recentLessons(30)), messages: allMessages() }))
     }
     if (url.pathname === '/data.json') {
       const projects = loadProjects()
@@ -443,7 +445,7 @@ if (isMain) {
   else if (args.includes('--stop')) await stopServer(false)
   else if (args.includes('--once')) {
     const projects = loadProjects()
-    const snapshot = { type: 'snapshot', projects: overview(projects), lessons: recentLessons(30), messages: allMessages(), data: Object.fromEntries(projects.map(p => [p.id, collect(p)])) }
+    const snapshot = { type: 'snapshot', sync: syncHealth(), projects: overview(projects), lessons: recentLessons(30), messages: allMessages(), data: Object.fromEntries(projects.map(p => [p.id, collect(p)])) }
     mkdirSync(outDir, { recursive: true })
     writeFileSync(oncePath, page(snapshot))
     console.log(`board snapshot: ${oncePath}`)

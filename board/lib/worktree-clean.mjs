@@ -7,7 +7,14 @@ import { parsedLedger } from './ledger-cache.mjs'
 import { checkoutBranch } from './git-branch.mjs'
 
 const run = (cwd, args) => execFileSync('git', args, { cwd, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).trim()
-const norm = path => resolve(path).replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
+const canonical = path => {
+  const absolute = resolve(path)
+  if (process.platform === 'darwin' && /^\/(tmp|var)\//.test(absolute)) {
+    try { return realpathSync.native(absolute) } catch {}
+  }
+  return absolute
+}
+const norm = path => canonical(path).replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
 const existsDirectory = path => { try { return statSync(path).isDirectory() } catch { return false } }
 const blocks = text => text.split(/\r?\n\r?\n/).filter(Boolean).map(block => {
   const field = name => block.match(new RegExp(`^${name} (.*)$`, 'm'))?.[1] ?? null
@@ -35,8 +42,10 @@ export const hasNestedRepository = root => {
 }
 export const isAppManagedPath = path => {
   const p = norm(path)
-  const roots = [join(homedir(), '.codex', 'worktrees'), join(homedir(), '.local', 'share', 'opencode', 'worktree'), join(homedir(), '.local', 'share', 'opencode', 'worktrees')].map(norm)
-  return roots.some(root => p === root || p.startsWith(`${root}/`))
+  const roots = [join(homedir(), '.t3', 'worktrees'), join(homedir(), '.codex', 'worktrees'), join(homedir(), '.local', 'share', 'opencode', 'worktree'), join(homedir(), '.local', 'share', 'opencode', 'worktrees')].map(norm)
+  const managed = value => roots.some(root => value === root || value.startsWith(`${root}/`))
+  if (managed(p)) return true
+  try { return managed(norm(realpathSync.native(path))) } catch { return false }
 }
 const checkedRecently = (value, maxAgeMs, now = Date.now()) => {
   if (typeof value !== 'string') return false
@@ -197,7 +206,10 @@ export function inspectRepository (repository, projects, boardRoot, { autoMerged
     if (candidate) return { ...row, candidate, result: candidates.find(item => item.candidate === candidate) }
     const primary = norm(row.path ?? '') === norm(root)
     if (autoMerged && !primary && !row.prunable && existsDirectory(row.path)) {
-      const found = { path: row.path, tickets: ticketsFromName(row.path.split(/[\\/]/).at(-1), row.branch) }
+      // Report nested worktrees using the same root spelling the caller supplied.
+      const prefix = canonical(root) + '/'
+      const path = row.path.startsWith(prefix) ? join(root, row.path.slice(prefix.length)) : row.path
+      const found = { path, tickets: ticketsFromName(row.path.split(/[\\/]/).at(-1), row.branch) }
       const result = found.tickets.length
         ? candidateCheck({ root, ledgerRoot, repository, candidate: found, projects, boardRoot, rows, ledgerRows, ledgerInventoryError, integrationRef, auto: true })
         : { eligible: false, reasons: ['--auto-merged: no ticket ID in the worktree name or branch to link it to a DONE ticket'] }
@@ -259,7 +271,7 @@ export function runWorktreeCleanup ({ manifest, projects, boardRoot, apply = fal
         try {
           executeGit(report.root, ['worktree', 'remove', resolve(row.path)])
           output.push(`REMOVED ${label}`)
-          removed.push(row.path)
+          removed.push(row.candidate.path)
         } catch (error) {
           output.push(`REFUSED ${label}: non-forced Git worktree removal failed (${error?.code ?? 'error'}); checkout left untouched; no filesystem fallback was used`)
         }

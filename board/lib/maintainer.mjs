@@ -77,7 +77,7 @@ export function buildNudges ({ findings = [], messages = [], nudgeAfterHours = N
     const s = parseStaleClaim(f)
     if (!s || s.staleHours < nudgeAfterHours || nudged.has(s.id)) continue
     out.push({ ...s, kind: 'question',
-      text: `maintainer nudge: ${s.id} claimed by ${s.owner}, no update for ${s.staleHours}h. Still on it? Post progress (\`npm run issue -- progress ${s.id} --percent N \"...\"\`) so the board stays honest, or drop it so someone else can start.`.slice(0, 590) })
+      text: `maintainer nudge: ${s.id} claimed by ${s.owner}, no update for ${s.staleHours}h. Still on it? Post progress (\`npm run issue -- progress ${s.id} --percent N \"...\"\`) so the board stays honest, or release the claim so someone else can start.`.slice(0, 590) })
   }
   return out
 }

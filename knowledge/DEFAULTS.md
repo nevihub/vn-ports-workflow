@@ -52,3 +52,14 @@ a line in its own `AGENTS.md`/`CLAUDE.md` (Saya is a faithful 1:1 port; Subahibi
 - Game content on a new site or domain; anything that costs money.
 - Destroying the user's data, or other irreversible actions outside the repo.
 - A new direction no default covers (ask once, recommended option first) - and starting a `U` ticket.
+
+## Launch planning
+
+Start with desktop end-to-end play, then the first scene in Android emulation, then iOS.
+Use these example budgets unless the project specifies others. At 50 Mbps on desktop aim for
+title within 5 seconds cold and 2 warm, Start to first scene within 3 seconds, peak memory 600 MB.
+On emulated Android at 10 Mbps and 40 ms use 15 seconds cold, 3 warm, 5 to first scene and 300 MB.
+Investigate stalls over 100 ms. Report slower links separately. Record the host limits.
+Prefer TypeScript with a no-emit check for new engine code. Keep existing JavaScript ports stable.
+Use WASM for reusable open engines or measured decoder bottlenecks. Keep service workers opt-in,
+network-first for the page, and defer updates until the player agrees to reload.

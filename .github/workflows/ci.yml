@@ -21,6 +21,7 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: npm test
+      - run: node --test templates/tests/*.test.mjs
       - name: syntax sweep (every board + template script must parse)
         run: |
           for f in board/*.mjs board/lib/*.mjs templates/scripts/*.mjs; do
