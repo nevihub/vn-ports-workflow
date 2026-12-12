@@ -20,9 +20,6 @@
         "claimBy": "<agent>",
         "lanes": {},
         "rules": "Game rules: npm run firewall before every commit; never print story text; never modify the install. Commit locally only - never push or deploy. When done: npm run issue -- done {id}, npm run issue -- audit, update HANDOFF.md."
-      },
-      "models": {
-        "*": ["glm", "sol", "muse"]
       }
     }
   ]

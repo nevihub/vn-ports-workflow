@@ -94,8 +94,8 @@ Verified 2026-11-02 on Mahoyo; read before planning native work.
 - **PC executables still work on Windows.** The installed PC reference (`WoH.exe`, x86-64 PE) opens directly:
   image base `0x140000000`, 5,766 procedures and 7,923 strings. Imports are read-only; the install is never modified.
   This is the cheapest supported path for engine and format questions.
-- **ELF and ARM64 (Switch NSO, Linux binaries):** use the Linux installation in WSL Ubuntu-26.04. Ghidra 12.1.4 is at
-  `/home/nevi/tools/ghidra_12.1.4_PUBLIC`, `GHIDRA_INSTALL_DIR` is exported from `~/.bashrc`, and the CLI is
+- **ELF and ARM64 (Switch NSO, Linux binaries):** use a Linux environment with Ghidra. Set
+  `GHIDRA_INSTALL_DIR` to your installation directory. The reference run used Ghidra 12.1.4 and
   `npx -y rea-agents@6.5.0`. Verified on a 6.5 MB AArch64 ELF: image base `0x7100000000`, 3,670 procedures and
   3,041 strings in about 72 s.
 - **Every CLI query re-imports the target** (about 75-100 s on that ELF). Keep a private copy under the WSL home

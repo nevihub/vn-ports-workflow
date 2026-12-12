@@ -67,7 +67,7 @@ if (command === 'context') {
   const machines = process.env.VN_PORTS_MACHINES
   const worker = machines ? selectMachine(JSON.parse(machines)) : null
   if (machines && !worker) fail('No eligible worker in current load report')
-  console.log('Worker:', worker ?? 'Check live loads before running jobs. Default to the Mac mini.')
+  console.log('Worker:', worker ?? 'Use your configured development machine.')
   console.log('Checkout:', root, git('status', '--short', '--branch'))
   if (git('status', '--porcelain')) fail('Use a clean dedicated checkout before claiming')
   issue('start', ...fields, ...tickets)

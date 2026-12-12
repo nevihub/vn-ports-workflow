@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Portable visual-novel browser-port workflow (stages, rules, board, templates). No game files, ever.",
   "scripts": {
+    "merge": "node board/merge.mjs",
     "workspace": "node board/operations.mjs workspace",
     "begin": "node board/operations.mjs begin",
     "finish": "node board/operations.mjs finish",

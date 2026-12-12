@@ -23,6 +23,7 @@ test('fresh game supports the documented start, release, begin, context and proo
     env: { ...process.env, VN_PORTS_BOARD: board, VN_PORTS_MACHINES: '', GIT_AUTHOR_NAME: 'Example', GIT_COMMITTER_NAME: 'Example',
       GIT_AUTHOR_EMAIL: 'fixture@example.invalid', GIT_COMMITTER_EMAIL: 'fixture@example.invalid' } })
   run(base, 'board/new-port.mjs', 'sample', 'Sample', 'KiriKiri')
+  assert.ok(!readFileSync(join(game, 'scripts/backlog.mjs'), 'utf8').includes(board))
   const issue = (...a) => run(game, 'scripts/backlog.mjs', ...a)
   const op = (cmd, ...a) => run(base, 'board/operations.mjs', cmd, 'sample', ...a)
   const who = ['--by', 'agent checkout', '--model', 'example']

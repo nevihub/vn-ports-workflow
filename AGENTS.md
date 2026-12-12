@@ -15,6 +15,10 @@ One folder per game, one live board, one shared memory. Each game folder adds it
 7. **Record.** One `issue learn "<lesson>"` when another port could use it. Keep `HANDOFF.md` under 60 lines / 4,500 bytes; move history to its archive. Done cards get a plain outcome (`--note/--before/--after/--evidence`).
 8. **Loop** until `next` returns nothing you may take, a gate failed twice (block it, write what you tried, continue), or the only way on needs the user. Finish with five lines: Playable yes/no, stage and %, finished IDs, blocked + why, needs from user.
 
+## Local merges
+
+When the project owner enables automatic local integration, follow `board/INTEGRATION.md` after committing a task. Keep publishing separate.
+
 ## Shared hard rules (every port, every agent)
 
 - **No game content in git, ever** (archives, scripts, images, audio, movies, exes, fonts, extracted text). Only ignored folders. Run the firewall before every commit.

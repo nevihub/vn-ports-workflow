@@ -49,7 +49,7 @@ export function files ({ id, full, name, engine }) {
   const eng = engine && engine !== '?' ? engine : 'unknown yet'
   return {
     '.gitignore': ['# Game content never enters git (VN-Ports/AGENTS.md hard rules). Keep it in these folders.',
-      'game-data/', 're/', 'ref/', 'private/', 'public/game/', 'dist/', 'node_modules/', '*.log', ''].join('\n'),
+      'game-data/', 're/', 'ref/', 'private/', 'public/game/', 'dist/', 'node_modules/', '*.log', '.vn-board.local', ''].join('\n'),
     '.gitattributes': '* text=auto eol=lf\n',
     'AGENTS.md': `# ${full} - browser port (${eng} engine)
 
@@ -347,6 +347,9 @@ export function scaffold ({ base = VN_ROOT, id, full, engine = '?', dir, aliases
     mkdirSync(dirname(p), { recursive: true })
     writeFileSync(p, text)
   }
+  // A local fallback for external checkouts. Keep absolute paths out of tracked scripts.
+  const boardDir = dirname(fileURLToPath(import.meta.url))
+  if (resolve(target, '..', 'board') !== boardDir) writeFileSync(join(target, '.vn-board.local'), boardDir + '\n')
   cfg.projects.push({
     id, name: dir && dir !== full ? dir : full, full: `${full} (${engine && engine !== '?' ? `${engine} engine` : 'engine unknown yet'})`,
     aliases: [id, full.toLowerCase(), ...aliases.map(a => a.toLowerCase())], paths: [`../${name}`],
@@ -357,7 +360,6 @@ export function scaffold ({ base = VN_ROOT, id, full, engine = '?', dir, aliases
       claimBy: '<agent>', lanes: {},
       rules: 'Game rules: npm run firewall before every commit; never print story text; never modify the install. Commit locally only - never push or deploy. When done: npm run issue -- done {id}, npm run issue -- audit, update HANDOFF.md.',
     },
-    models: { '*': ['glm', 'sol', 'muse'], R: ['sol', 'opus', 'mimo'], E: ['sol', 'opus', 'mimo'], verify: ['glm', 'haiku', 'minimax'] },
   })
   writeFileSync(projectsFile, JSON.stringify(cfg, null, 2) + '\n')
   if (existsSync(agentsFile)) {

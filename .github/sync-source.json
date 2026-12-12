@@ -2,7 +2,7 @@
   "note": "Last local VN-Ports commits synced here by scripts/public-sync.mjs",
   "sources": {
     "root": "538bc9d0f713ec78126aa3686f1ab859f7dd77fd",
-    "board": "255f0e2c489a5176ea58f82f134766d8a51a3c28"
+    "board": "ff29b9dd7fbc6046e67bf5ce0d98bc51b617a79b"
   },
   "held": {
     "knowledge/WORKFLOW-NOTES.md": {
