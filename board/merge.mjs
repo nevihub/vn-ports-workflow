@@ -1,7 +1,7 @@
 // Local integration. The agent reviews the queued commit and runs check on a development worker.
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync, realpathSync } from 'node:fs'
-import { hostname } from 'node:os'
+import { workerAllowed } from './lib/worker-policy.mjs'
 import { join, resolve } from 'node:path'
 import { acquireIntegrationLock } from './lib/integration-lock.mjs'
 import { checkoutBranch } from './lib/git-branch.mjs'
@@ -31,8 +31,7 @@ function checks (kind, scripts) {
 }
 function check (dir, tree, output) {
   const policy = new URL('../scripts/worker-policy.json', import.meta.url)
-  const excluded = existsSync(policy) ? JSON.parse(readFileSync(policy, 'utf8')).noRunHosts : []
-  requireOk(!excluded.includes(hostname().toLowerCase()) && hostname().toLowerCase() !== process.env.VN_PORTS_NO_RUN_HOST?.toLowerCase() && process.env.VN_PORTS_NO_RUN !== '1', 'Use a development worker')
+  requireOk(workerAllowed(policy, existsSync(new URL('../scripts/finish.mjs', import.meta.url))), 'Use a development worker or check scripts/worker-policy.json')
   const kind = mode(dir)
   const verify = () => {
     clean(dir)

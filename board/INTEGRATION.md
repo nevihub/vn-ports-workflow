@@ -11,4 +11,4 @@ When this workspace enables automatic integration, the task agent owns the steps
 
 The agent runs this procedure. There is no background service that merges arbitrary branches. If the machine cannot run checks, set `VN_PORTS_NO_RUN=1` there and use a development worker.
 
-The queue waits up to 15 seconds for another integration. It recovers a dead local owner on the next run. A lock from another machine needs inspection. To exclude specific computers, put their lowercase hostnames in the noRunHosts array in a local `scripts/worker-policy.json` file.
+The queue waits up to 15 seconds for another integration. It recovers a dead local owner on the next run. A lock from another machine needs inspection. To exclude specific computers, put their hostnames (case-insensitive) in the noRunHosts array in a local `scripts/worker-policy.json` file.
