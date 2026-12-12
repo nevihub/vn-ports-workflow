@@ -1,79 +1,70 @@
 # VN Ports Workflow
 
-How we port visual novels to the browser — the shared method behind three ports (N2System, BGI, Artemis engines).
+Use this repository to plan and test a browser port of a Windows visual novel. Each game gets its own Git repository, ticket list and checks. The board shows progress across games.
 
-No game files live here. No scripts, art, voices, movies, exes, fonts, or story text. Only the workflow: stages, rules, ticket board, and file templates. You bring your own legally owned game.
+You need Git, Node.js 22 or newer, and npm. You can try the workflow on one computer without a game, an AI subscription or a hosting account.
 
-## How a port flows
+## Try it with a sample project
 
-```mermaid
-flowchart LR
-    S0["S0 Research\nfingerprint + formats"] --> S1["S1 Safe repo\nfirewall + counted extract"]
-    S1 --> S2["S2 Boots headless\n0 unknown opcodes"]
-    S2 --> S3["S3 Pictures + words\nstamped proofs"]
-    S3 --> S4["S4 Playable\n★ every ending"]
-    S4 --> S5["S5 Phones\ntouch + iOS audio"]
-    S5 --> S6["S6 Faster + smaller\nbudgets met"]
-    S6 --> S7["S7 Live\nyou deploy"]
+Clone this repository and open a terminal at its root. Configure your Git author name and email for local commits. Pick a new folder name if you already have a folder called Sample.
+
+```sh
+npm run new-port -- sample "Sample" "Unknown"
+cd Sample
+npm run doctor
+npm run issue -- goal
+npm run firewall
+npm run board
 ```
 
-Playable (S4) is its own announced milestone — phones and polish come after, never before.
+The first command creates a Git repository in Sample and registers it with the board. The generator writes a starter firewall, configuration and research tickets. The doctor reports missing tools and game files. The board runs locally.
 
-## Start here (10 minutes)
+To start a real port, choose a new ID, folder name and engine. Read the [porting guide](docs/PORTING-GUIDE.md) and [route comparison](docs/ROUTE-DECISION.md) before you decide whether to reuse an engine or write one.
 
-1. Read `AGENTS.md` (the work loop) and `knowledge/PLAYBOOK.md` (stages S0–S7).
-2. Read `docs/PORTING-GUIDE.md` — pick your route: own VM (no open engine) or compile an open engine to WASM.
-3. Scaffold a game repo: `npm run new-port -- <id> "<Full name>" "<engine>"`.
-4. Work the tickets: `npm run issue -- goal`, `next`, `claim`, `done` (see `docs/CHECKLIST.md`).
+## Work on a ticket
 
-## Send an agent (copy-paste prompt)
+From the game folder, run `npm run issue -- next` to see what can start. An agent can claim the next ticket with this command. Replace the quoted values with the agent, checkout and model you use.
 
-> Clone `<repo-url>`, `cd <game-folder>`, read `docs/AGENT-START.md` and follow it.
-> Your goal line first (`npm run issue -- goal`), then the loop. Decide with
-> `knowledge/DEFAULTS.md`; ask me only for what `AGENTS.md` says needs the user. Commit
-> locally, never push. Start by reporting Playable yes/no, the stage and %, and the tickets
-> you claimed.
-
-## Which route? (pick once, in S0–S2)
-
-```mermaid
-flowchart TD
-    Q{"Open engine exists\nfor this build?"} -- "yes, covers it" --> A["Route A: compile to WASM\npersist its own saves"]
-    Q -- "no" --> B["Route B: own VM in TS\nwrite the opcode spec first"]
-    A --> G["Same gate: title headless,\n0 unknowns on the boot path"]
-    B --> G
+```sh
+npm run issue -- start --by "<agent> <worktree>" --model "<actual model>"
 ```
 
-Details: `docs/PORTING-GUIDE.md`. Licence check first — a GPL runtime compiled to WASM means publishing its source. A third option (offline IR conversion) is compared in `docs/ROUTE-DECISION.md`.
+Each ticket has a goal, an acceptance condition called `Gate:`, and a command called `Proof:`. When you close a ticket, the tool runs its proof. To give a claim back, use `npm run issue -- release <ID>`. Dropping a ticket ends it for everyone.
 
-## What's inside
+For an agent working on an existing game, give it access to both repositories and replace the placeholders in this prompt. A fresh workflow clone has no game folders.
 
-| Folder | What |
-|---|---|
-| `knowledge/` | Stages, evidence rules (`PROVEN / STRONG / LEAD`), firewall + proof patterns, engine notes, lessons |
-| `board/` | Ticket CLI (`issue.mjs`), live board (`board.mjs`), search (`kb.mjs`), new-game scaffold (`new-port.mjs`) |
-| `templates/` | Fresh-repo skeleton: firewall, proofs, PWA shell, mobile input, archive splitting, build/deploy |
-| `docs/` | `PORTING-GUIDE.md` (route A vs B), `CHECKLIST.md` (per-ticket loop), `ENGINE-NOTES.md` (3 engines side by side) |
-| `examples/` | Small sample ledger + decision entries so the format is clear |
-| `scripts/` | `check-repo-clean.mjs` — proves no game content leaked |
+> Clone `<repo-url>`, `cd <game-folder>`, then read the workflow's [start guide](docs/AGENT-START.md) at `docs/AGENT-START.md` and the game's AGENTS.md. Run `npm run issue -- goal`. Report which tickets you claim and what will prove each one. Keep commits local.
 
-```
-vn-ports-workflow/
-├── AGENTS.md            work loop + hard rules (agents read this first)
-├── knowledge/           stages, evidence rules, lessons, engine notes
-├── board/               tickets, live board, search, new-game scaffold
-├── templates/           fresh-repo skeleton (copied per game)
-├── docs/                porting guide, per-ticket checklist, engine notes
-├── examples/            sample ledger + decision entries
-└── scripts/             repo-clean checker (the gate)
-```
+## Manage several games
 
-## Rules that matter most
+Run these commands from the workflow root. Replace the project ID, branch, path and ticket with your own values.
 
-- Content firewall before the first commit. Game files live only in ignored folders.
-- Never print story text — not in code, docs, tests, or commits. Use the masked viewer.
-- Evidence over guesses. Two paths agree, or it stays a `LEAD`.
-- Each ticket has a `Proof:` command. `done` runs it and refuses to close on failure.
-- Commit locally only. You deploy, with `npm run deploy`, after a green smoke check.
+| Command | What it does |
+| --- | --- |
+| `npm run health` | Lists stale claims, worktrees and notes ready to archive. |
+| `npm run workspace -- sample task/r2 <absolute-path>` | Creates a separate checkout for one game. |
+| `npm run begin -- sample R2 --by "agent checkout" --model "model"` | Checks the checkout, claims R2 and finds related notes. |
+| `npm run context -- sample R2` | Shows the ticket without its history. |
+| `npm run finish -- sample R2 --note "..." --before "..." --after "..." --evidence "..."` | Checks the handoff, runs the firewall and proof, closes the ticket and audits the result. |
+| `npm run test:all` | Checks this repository and runs the board and template tests. |
 
-See `knowledge/DEFAULTS.md` for the standing choices (playable first, phones second, polish last).
+Add `--root <absolute-path>` to begin, context and finish for a separate checkout.
+If the game sits outside the workflow folder, set `VN_PORTS_BOARD` to the absolute path of the board directory for its commands.
+[Local integration](board/INTEGRATION.md) explains how to enable automatic merges after review and testing.
+
+## Find a reference
+
+| When you need to | Read |
+| --- | --- |
+| Choose an engine | [`docs/ENGINE-CAPABILITIES.md`](docs/ENGINE-CAPABILITIES.md) |
+| Compare approaches | [`docs/ROUTE-DECISION.md`](docs/ROUTE-DECISION.md) |
+| Check a ticket before closing it | [`docs/CHECKLIST.md`](docs/CHECKLIST.md) |
+| Review a change | [`knowledge/REVIEW.md`](knowledge/REVIEW.md) |
+| Configure the board | [`board/README.md`](board/README.md) |
+| Pick optional files | [`knowledge/TEMPLATES.md`](knowledge/TEMPLATES.md) |
+
+## Keep game files out of Git
+
+This repository contains no game assets. Use a copy you have permission to work with. Keep the original installation unchanged and put game files in the game's ignored folders. Run the firewall before committing. Keep dialogue out of logs, tests and bug reports.
+
+Read the [agent rules](AGENTS.md) and adapt the [project defaults](knowledge/DEFAULTS.md) to your devices and distribution plan. The [playbook](knowledge/PLAYBOOK.md) describes each stage. The [templates](templates/) are optional files you can copy into a game repository. Publishing requires separate approval.

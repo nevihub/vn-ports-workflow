@@ -12,3 +12,5 @@ node_modules/
 *.log
 # Runtime output (board snapshots, channel messages) — never commit.
 board/state/
+# Local machine exclusions
+/scripts/worker-policy.json

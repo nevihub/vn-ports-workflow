@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { VN_ROOT } from './lib/knowledge.mjs'
+import { wrapper } from './lib/starter-wrapper.mjs'
 import { PROJECTS_FILE } from './lib/projects.mjs'
 
 const today = () => new Intl.DateTimeFormat('sv-SE').format(new Date())
@@ -48,7 +49,7 @@ export function files ({ id, full, name, engine }) {
   const eng = engine && engine !== '?' ? engine : 'unknown yet'
   return {
     '.gitignore': ['# Game content never enters git (VN-Ports/AGENTS.md hard rules). Keep it in these folders.',
-      'game-data/', 're/', 'ref/', 'private/', 'public/game/', 'dist/', 'node_modules/', '*.log', ''].join('\n'),
+      'game-data/', 're/', 'ref/', 'private/', 'public/game/', 'dist/', 'node_modules/', '*.log', '.vn-board.local', ''].join('\n'),
     '.gitattributes': '* text=auto eol=lf\n',
     'AGENTS.md': `# ${full} - browser port (${eng} engine)
 
@@ -105,30 +106,6 @@ test('the content firewall passes on the tracked files', () => {
 })
 `,
   }
-}
-
-function wrapper (id, target, what, passRoot) {
-  return `#!/usr/bin/env node
-// ${what}
-// The board lives in this repo under board/; games scaffolded inside it find it via ../board.
-// Set VN_PORTS_BOARD to the board folder if the game repo lives elsewhere.
-import { spawnSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const candidates = [join(root, '..', 'board', '${target}'), join(root, 'board', '${target}')]
-if (process.env.VN_PORTS_BOARD) candidates.unshift(join(process.env.VN_PORTS_BOARD, '${target}'))
-candidates.push('__VN_PORTS_BOARD_BAKED__/${target}')
-const shared = candidates.find(p => existsSync(p))
-if (!shared) {
-  console.error('the shared board was not found (../board, ./board, VN_PORTS_BOARD, or the baked-in path)')
-  process.exit(1)
-}
-const r = spawnSync(process.execPath, [shared, '--project', '${id}'${passRoot ? ", '--root', root" : ''}, ...process.argv.slice(2)], { stdio: 'inherit', windowsHide: true })
-process.exit(r.status ?? 1)
-`
 }
 
 function firewall (engine) {
@@ -364,15 +341,15 @@ export function scaffold ({ base = VN_ROOT, id, full, engine = '?', dir, aliases
   if (existsSync(target) && readdirSync(target).length) throw new Error(`${target} already exists and is not empty`)
   const cfg = JSON.parse(readFileSync(projectsFile, 'utf8'))
   if (cfg.projects.some(p => p.id === id)) throw new Error(`projects.json already has "${id}"`)
-  // Bake this script's own board folder into the wrappers as a last-resort fallback (same-machine
-  // scaffolds). Clones on another machine use ../board or VN_PORTS_BOARD instead.
-  const baked = dirname(fileURLToPath(import.meta.url)).replace(/\\/g, '/')
   const out = files({ id, full, name, engine })
   for (const [rel, text] of Object.entries(out)) {
     const p = join(target, rel)
     mkdirSync(dirname(p), { recursive: true })
-    writeFileSync(p, text.replaceAll('__VN_PORTS_BOARD_BAKED__', baked))
+    writeFileSync(p, text)
   }
+  // A local fallback for external checkouts. Keep absolute paths out of tracked scripts.
+  const boardDir = dirname(fileURLToPath(import.meta.url))
+  if (resolve(target, '..', 'board') !== boardDir) writeFileSync(join(target, '.vn-board.local'), boardDir + '\n')
   cfg.projects.push({
     id, name: dir && dir !== full ? dir : full, full: `${full} (${engine && engine !== '?' ? `${engine} engine` : 'engine unknown yet'})`,
     aliases: [id, full.toLowerCase(), ...aliases.map(a => a.toLowerCase())], paths: [`../${name}`],
@@ -383,7 +360,6 @@ export function scaffold ({ base = VN_ROOT, id, full, engine = '?', dir, aliases
       claimBy: '<agent>', lanes: {},
       rules: 'Game rules: npm run firewall before every commit; never print story text; never modify the install. Commit locally only - never push or deploy. When done: npm run issue -- done {id}, npm run issue -- audit, update HANDOFF.md.',
     },
-    models: { '*': ['glm', 'sol', 'muse'], R: ['sol', 'opus', 'mimo'], E: ['sol', 'opus', 'mimo'], verify: ['glm', 'haiku', 'minimax'] },
   })
   writeFileSync(projectsFile, JSON.stringify(cfg, null, 2) + '\n')
   if (existsSync(agentsFile)) {

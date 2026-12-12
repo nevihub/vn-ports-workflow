@@ -233,5 +233,6 @@ test('pruning requires apply and dry runs do not mutate metadata', () => {
 
 test('app-managed worktree paths are classified for lifecycle-tool refusal', () => {
   assert.equal(isAppManagedPath(join(homedir(), '.codex', 'worktrees', 'fixture')), true)
+  assert.equal(isAppManagedPath(join(homedir(), '.t3', 'worktrees', 'project', 'checkout')), true)
   assert.equal(isAppManagedPath(join(tmpdir(), 'fixture')), false)
 })
