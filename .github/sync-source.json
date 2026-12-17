@@ -1,8 +1,8 @@
 {
   "note": "Last local VN-Ports commits synced here by scripts/public-sync.mjs",
   "sources": {
-    "root": "ca36f3aad56cdc316fcaa7b9d6d6d57c69177579",
-    "board": "332df45d548a0410d1cc5a09cf12b92b7d9fef79"
+    "root": "53f0b93fc9964dbb75e110c8da833008902827da",
+    "board": "754c29c2f0de5b75e4d273d2d2740b45dcd0d0b2"
   },
   "held": {
     "board/README.md": {
@@ -12,7 +12,25 @@
       "file": "README.md",
       "since": "1f296e28352e04439501692511ce36b7bdbcefe4",
       "why": "conflicts with public-only edits; merge by hand",
-      "review": "git -C \"board\" diff 1f296e2 332df45 -- \"README.md\""
+      "review": "git -C \"board\" diff 1f296e2 754c29c -- \"README.md\""
+    },
+    "board/new-port.mjs": {
+      "kind": "file",
+      "source": "board",
+      "to": "board/",
+      "file": "new-port.mjs",
+      "since": "332df45d548a0410d1cc5a09cf12b92b7d9fef79",
+      "why": "conflicts with public-only edits; merge by hand",
+      "review": "git -C \"board\" diff 332df45 754c29c -- \"new-port.mjs\""
+    },
+    "board/tests/stale-ledgers.test.mjs": {
+      "kind": "file",
+      "source": "board",
+      "to": "board/",
+      "file": "tests/stale-ledgers.test.mjs",
+      "since": "332df45d548a0410d1cc5a09cf12b92b7d9fef79",
+      "why": "new text contains a local drive path",
+      "review": "git -C \"board\" diff 332df45 754c29c -- \"tests/stale-ledgers.test.mjs\""
     },
     "board/board.mjs": {
       "kind": "file",
@@ -21,7 +39,34 @@
       "file": "board.mjs",
       "since": "1f296e28352e04439501692511ce36b7bdbcefe4",
       "why": "conflicts with public-only edits; merge by hand",
-      "review": "git -C \"board\" diff 1f296e2 332df45 -- \"board.mjs\""
+      "review": "git -C \"board\" diff 1f296e2 754c29c -- \"board.mjs\""
+    },
+    "knowledge/ARCHITECTURE.md": {
+      "kind": "file",
+      "source": "root",
+      "to": "",
+      "file": "knowledge/ARCHITECTURE.md",
+      "since": "ca36f3aad56cdc316fcaa7b9d6d6d57c69177579",
+      "why": "new local file; add it by hand if it is reusable",
+      "review": "git -C \".\" diff ca36f3a 53f0b93 -- \"knowledge/ARCHITECTURE.md\""
+    },
+    "knowledge/DEFAULTS.md": {
+      "kind": "file",
+      "source": "root",
+      "to": "",
+      "file": "knowledge/DEFAULTS.md",
+      "since": "ca36f3aad56cdc316fcaa7b9d6d6d57c69177579",
+      "why": "conflicts with public-only edits; merge by hand",
+      "review": "git -C \".\" diff ca36f3a 53f0b93 -- \"knowledge/DEFAULTS.md\""
+    },
+    "knowledge/RE-PORT-PLAYBOOK.md": {
+      "kind": "file",
+      "source": "root",
+      "to": "",
+      "file": "knowledge/RE-PORT-PLAYBOOK.md",
+      "since": "ca36f3aad56cdc316fcaa7b9d6d6d57c69177579",
+      "why": "conflicts with public-only edits; merge by hand",
+      "review": "git -C \".\" diff ca36f3a 53f0b93 -- \"knowledge/RE-PORT-PLAYBOOK.md\""
     },
     "knowledge/README.md": {
       "kind": "file",
@@ -30,7 +75,7 @@
       "file": "knowledge/README.md",
       "since": "81795439bba3762dfa0f0d5af2fe826a942b7325",
       "why": "new text contains a private host name",
-      "review": "git -C \".\" diff 8179543 ca36f3a -- \"knowledge/README.md\""
+      "review": "git -C \".\" diff 8179543 53f0b93 -- \"knowledge/README.md\""
     },
     "knowledge/STATUS-GUIDE.md": {
       "kind": "file",
@@ -39,7 +84,7 @@
       "file": "knowledge/STATUS-GUIDE.md",
       "since": "b53dc6225b0223dd89cbd574b184e9d5ecaf9e97",
       "why": "new local file; add it by hand if it is reusable",
-      "review": "git -C \".\" diff b53dc62 ca36f3a -- \"knowledge/STATUS-GUIDE.md\""
+      "review": "git -C \".\" diff b53dc62 53f0b93 -- \"knowledge/STATUS-GUIDE.md\""
     },
     "knowledge/TASKS.md": {
       "kind": "file",
@@ -48,7 +93,7 @@
       "file": "knowledge/TASKS.md",
       "since": "b53dc6225b0223dd89cbd574b184e9d5ecaf9e97",
       "why": "new local file; add it by hand if it is reusable",
-      "review": "git -C \".\" diff b53dc62 ca36f3a -- \"knowledge/TASKS.md\""
+      "review": "git -C \".\" diff b53dc62 53f0b93 -- \"knowledge/TASKS.md\""
     },
     "knowledge/WORKFLOW-NOTES.md": {
       "kind": "file",
@@ -57,7 +102,7 @@
       "file": "knowledge/WORKFLOW-NOTES.md",
       "since": "3a4a99816972c4d9f6a56302bc8e991f68c6086d",
       "why": "new local file; add it by hand if it is reusable",
-      "review": "git -C \".\" diff 3a4a998 ca36f3a -- \"knowledge/WORKFLOW-NOTES.md\""
+      "review": "git -C \".\" diff 3a4a998 53f0b93 -- \"knowledge/WORKFLOW-NOTES.md\""
     },
     "knowledge/NEW-PC-SETUP.md": {
       "kind": "file",
@@ -66,52 +111,43 @@
       "file": "knowledge/NEW-PC-SETUP.md",
       "since": "e142a4bfa1d53db97488f2ec1189c79c2b7df1ff",
       "why": "the public copy is missing (removed there or never synced)",
-      "review": "git -C \".\" diff e142a4b ca36f3a -- \"knowledge/NEW-PC-SETUP.md\""
+      "review": "git -C \".\" diff e142a4b 53f0b93 -- \"knowledge/NEW-PC-SETUP.md\""
     },
-    "board/INTEGRATION.md": {
+    "board/lib/ledger.mjs": {
       "kind": "file",
       "source": "board",
       "to": "board/",
-      "file": "INTEGRATION.md",
-      "since": "1f296e28352e04439501692511ce36b7bdbcefe4",
-      "why": "waits for the held board.mjs (code publishes together)",
-      "review": "git -C \"board\" diff 1f296e2 332df45 -- \"INTEGRATION.md\""
+      "file": "lib/ledger.mjs",
+      "since": "332df45d548a0410d1cc5a09cf12b92b7d9fef79",
+      "why": "waits for the held new-port.mjs, stale-ledgers.test.mjs, board.mjs (code publishes together)",
+      "review": "git -C \"board\" diff 332df45 754c29c -- \"lib/ledger.mjs\""
     },
-    "board/board-page.html": {
+    "board/lib/rea.mjs": {
       "kind": "file",
       "source": "board",
       "to": "board/",
-      "file": "board-page.html",
-      "since": "1f296e28352e04439501692511ce36b7bdbcefe4",
-      "why": "waits for the held board.mjs (code publishes together)",
-      "review": "git -C \"board\" diff 1f296e2 332df45 -- \"board-page.html\""
+      "file": "lib/rea.mjs",
+      "since": "332df45d548a0410d1cc5a09cf12b92b7d9fef79",
+      "why": "waits for the held new-port.mjs, stale-ledgers.test.mjs, board.mjs (code publishes together)",
+      "review": "git -C \"board\" diff 332df45 754c29c -- \"lib/rea.mjs\""
     },
-    "board/issue.mjs": {
+    "board/lib/recover.mjs": {
       "kind": "file",
       "source": "board",
       "to": "board/",
-      "file": "issue.mjs",
-      "since": "1f296e28352e04439501692511ce36b7bdbcefe4",
-      "why": "waits for the held board.mjs (code publishes together)",
-      "review": "git -C \"board\" diff 1f296e2 332df45 -- \"issue.mjs\""
+      "file": "lib/recover.mjs",
+      "since": "332df45d548a0410d1cc5a09cf12b92b7d9fef79",
+      "why": "waits for the held new-port.mjs, stale-ledgers.test.mjs, board.mjs (code publishes together)",
+      "review": "git -C \"board\" diff 332df45 754c29c -- \"lib/recover.mjs\""
     },
-    "board/lib/digest.mjs": {
+    "board/lib/rust-kit.mjs": {
       "kind": "file",
       "source": "board",
       "to": "board/",
-      "file": "lib/digest.mjs",
-      "since": "1f296e28352e04439501692511ce36b7bdbcefe4",
-      "why": "waits for the held board.mjs (code publishes together)",
-      "review": "git -C \"board\" diff 1f296e2 332df45 -- \"lib/digest.mjs\""
-    },
-    "board/lib/rules.mjs": {
-      "kind": "file",
-      "source": "board",
-      "to": "board/",
-      "file": "lib/rules.mjs",
-      "since": "1f296e28352e04439501692511ce36b7bdbcefe4",
-      "why": "waits for the held board.mjs (code publishes together)",
-      "review": "git -C \"board\" diff 1f296e2 332df45 -- \"lib/rules.mjs\""
+      "file": "lib/rust-kit.mjs",
+      "since": "332df45d548a0410d1cc5a09cf12b92b7d9fef79",
+      "why": "waits for the held new-port.mjs, stale-ledgers.test.mjs, board.mjs (code publishes together)",
+      "review": "git -C \"board\" diff 332df45 754c29c -- \"lib/rust-kit.mjs\""
     },
     "board/operations.mjs": {
       "kind": "file",
@@ -119,26 +155,26 @@
       "to": "board/",
       "file": "operations.mjs",
       "since": "1f296e28352e04439501692511ce36b7bdbcefe4",
-      "why": "waits for the held board.mjs (code publishes together)",
-      "review": "git -C \"board\" diff 1f296e2 332df45 -- \"operations.mjs\""
+      "why": "waits for the held new-port.mjs, stale-ledgers.test.mjs, board.mjs (code publishes together)",
+      "review": "git -C \"board\" diff 1f296e2 754c29c -- \"operations.mjs\""
     },
-    "board/status.mjs": {
+    "board/port-tools.mjs": {
       "kind": "file",
       "source": "board",
       "to": "board/",
-      "file": "status.mjs",
-      "since": "1f296e28352e04439501692511ce36b7bdbcefe4",
-      "why": "waits for the held board.mjs (code publishes together)",
-      "review": "git -C \"board\" diff 1f296e2 332df45 -- \"status.mjs\""
+      "file": "port-tools.mjs",
+      "since": "332df45d548a0410d1cc5a09cf12b92b7d9fef79",
+      "why": "waits for the held new-port.mjs, stale-ledgers.test.mjs, board.mjs (code publishes together)",
+      "review": "git -C \"board\" diff 332df45 754c29c -- \"port-tools.mjs\""
     },
-    "board/tests/digest.test.mjs": {
+    "board/tests/new-port.test.mjs": {
       "kind": "file",
       "source": "board",
       "to": "board/",
-      "file": "tests/digest.test.mjs",
-      "since": "1f296e28352e04439501692511ce36b7bdbcefe4",
-      "why": "waits for the held board.mjs (code publishes together)",
-      "review": "git -C \"board\" diff 1f296e2 332df45 -- \"tests/digest.test.mjs\""
+      "file": "tests/new-port.test.mjs",
+      "since": "332df45d548a0410d1cc5a09cf12b92b7d9fef79",
+      "why": "waits for the held new-port.mjs, stale-ledgers.test.mjs, board.mjs (code publishes together)",
+      "review": "git -C \"board\" diff 332df45 754c29c -- \"tests/new-port.test.mjs\""
     },
     "board/tests/operations-flow.test.mjs": {
       "kind": "file",
@@ -146,62 +182,134 @@
       "to": "board/",
       "file": "tests/operations-flow.test.mjs",
       "since": "1f296e28352e04439501692511ce36b7bdbcefe4",
-      "why": "waits for the held board.mjs (code publishes together)",
-      "review": "git -C \"board\" diff 1f296e2 332df45 -- \"tests/operations-flow.test.mjs\""
+      "why": "waits for the held new-port.mjs, stale-ledgers.test.mjs, board.mjs (code publishes together)",
+      "review": "git -C \"board\" diff 1f296e2 754c29c -- \"tests/operations-flow.test.mjs\""
+    },
+    "board/tests/port-tools.test.mjs": {
+      "kind": "file",
+      "source": "board",
+      "to": "board/",
+      "file": "tests/port-tools.test.mjs",
+      "since": "332df45d548a0410d1cc5a09cf12b92b7d9fef79",
+      "why": "waits for the held new-port.mjs, stale-ledgers.test.mjs, board.mjs (code publishes together)",
+      "review": "git -C \"board\" diff 332df45 754c29c -- \"tests/port-tools.test.mjs\""
+    },
+    "board/INTEGRATION.md": {
+      "kind": "file",
+      "source": "board",
+      "to": "board/",
+      "file": "INTEGRATION.md",
+      "since": "1f296e28352e04439501692511ce36b7bdbcefe4",
+      "why": "waits for the held new-port.mjs, stale-ledgers.test.mjs, board.mjs (code publishes together)",
+      "review": "git -C \"board\" diff 1f296e2 754c29c -- \"INTEGRATION.md\""
+    },
+    "board/board-page.html": {
+      "kind": "file",
+      "source": "board",
+      "to": "board/",
+      "file": "board-page.html",
+      "since": "1f296e28352e04439501692511ce36b7bdbcefe4",
+      "why": "waits for the held new-port.mjs, stale-ledgers.test.mjs, board.mjs (code publishes together)",
+      "review": "git -C \"board\" diff 1f296e2 754c29c -- \"board-page.html\""
+    },
+    "board/issue.mjs": {
+      "kind": "file",
+      "source": "board",
+      "to": "board/",
+      "file": "issue.mjs",
+      "since": "1f296e28352e04439501692511ce36b7bdbcefe4",
+      "why": "waits for the held new-port.mjs, stale-ledgers.test.mjs, board.mjs (code publishes together)",
+      "review": "git -C \"board\" diff 1f296e2 754c29c -- \"issue.mjs\""
+    },
+    "board/lib/digest.mjs": {
+      "kind": "file",
+      "source": "board",
+      "to": "board/",
+      "file": "lib/digest.mjs",
+      "since": "1f296e28352e04439501692511ce36b7bdbcefe4",
+      "why": "waits for the held new-port.mjs, stale-ledgers.test.mjs, board.mjs (code publishes together)",
+      "review": "git -C \"board\" diff 1f296e2 754c29c -- \"lib/digest.mjs\""
+    },
+    "board/lib/rules.mjs": {
+      "kind": "file",
+      "source": "board",
+      "to": "board/",
+      "file": "lib/rules.mjs",
+      "since": "1f296e28352e04439501692511ce36b7bdbcefe4",
+      "why": "waits for the held new-port.mjs, stale-ledgers.test.mjs, board.mjs (code publishes together)",
+      "review": "git -C \"board\" diff 1f296e2 754c29c -- \"lib/rules.mjs\""
+    },
+    "board/status.mjs": {
+      "kind": "file",
+      "source": "board",
+      "to": "board/",
+      "file": "status.mjs",
+      "since": "1f296e28352e04439501692511ce36b7bdbcefe4",
+      "why": "waits for the held new-port.mjs, stale-ledgers.test.mjs, board.mjs (code publishes together)",
+      "review": "git -C \"board\" diff 1f296e2 754c29c -- \"status.mjs\""
+    },
+    "board/tests/digest.test.mjs": {
+      "kind": "file",
+      "source": "board",
+      "to": "board/",
+      "file": "tests/digest.test.mjs",
+      "since": "1f296e28352e04439501692511ce36b7bdbcefe4",
+      "why": "waits for the held new-port.mjs, stale-ledgers.test.mjs, board.mjs (code publishes together)",
+      "review": "git -C \"board\" diff 1f296e2 754c29c -- \"tests/digest.test.mjs\""
     },
     "lesson:257fbcf6e3cd": {
       "kind": "lesson",
       "why": "edited version of a published lesson; replace the old line by hand",
       "label": "2026-10-18 [subahibi] (models, budget) line 212 lesson:257fbcf6e3cd",
-      "review": "knowledge/LESSONS.md line 212 at root ca36f3a"
+      "review": "knowledge/LESSONS.md line 212 at root 53f0b93"
     },
     "lesson:cc61ac99fde5": {
       "kind": "lesson",
       "why": "edited version of a published lesson; replace the old line by hand",
       "label": "2026-10-18 [subahibi] (models, budget, lanes) line 214 lesson:cc61ac99fde5",
-      "review": "knowledge/LESSONS.md line 214 at root ca36f3a"
+      "review": "knowledge/LESSONS.md line 214 at root 53f0b93"
     },
     "lesson:11941d08b8e0": {
       "kind": "lesson",
       "why": "edited version of a published lesson; replace the old line by hand",
       "label": "2026-10-20 [vn-ports] (models, cyber, benchmarks) line 275 lesson:11941d08b8e0",
-      "review": "knowledge/LESSONS.md line 275 at root ca36f3a"
+      "review": "knowledge/LESSONS.md line 275 at root 53f0b93"
     },
     "lesson:78fbbace857a": {
       "kind": "lesson",
       "why": "lesson not marked proven (LEAD/STRONG/untested/not yet/probably...)",
       "label": "2026-10-31 [sakura] (touch, export, artemis, ios) line 348 lesson:78fbbace857a",
-      "review": "knowledge/LESSONS.md line 348 at root ca36f3a"
+      "review": "knowledge/LESSONS.md line 348 at root 53f0b93"
     },
     "lesson:b0a2f05aa75c": {
       "kind": "lesson",
       "why": "lesson not marked proven (LEAD/STRONG/untested/not yet/probably...)",
       "label": "2026-11-09 [mahoyo] (packaging, assets, quality, verification) line 406 lesson:b0a2f05aa75c",
-      "review": "knowledge/LESSONS.md line 406 at root ca36f3a"
+      "review": "knowledge/LESSONS.md line 406 at root 53f0b93"
     },
     "lesson:f06115511e39": {
       "kind": "lesson",
       "why": "lesson not marked proven (LEAD/STRONG/untested/not yet/probably...)",
       "label": "2026-11-26 [mahoyo] (webkit, ios, movie, video) line 451 lesson:f06115511e39",
-      "review": "knowledge/LESSONS.md line 451 at root ca36f3a"
+      "review": "knowledge/LESSONS.md line 451 at root 53f0b93"
     },
     "lesson:25829ca5553e": {
       "kind": "lesson",
       "why": "lesson not marked proven (LEAD/STRONG/untested/not yet/probably...)",
       "label": "2026-11-28 [muramasa] (fonts, gdi, text-layout, measurement) line 462 lesson:25829ca5553e",
-      "review": "knowledge/LESSONS.md line 462 at root ca36f3a"
+      "review": "knowledge/LESSONS.md line 462 at root 53f0b93"
     },
     "lesson:f2aee65d656d": {
       "kind": "lesson",
       "why": "same date/tags as a removed published lesson; review whether it replaces it",
       "label": "2026-11-29 [muramasa] (squirrel, compiler, utf8, text) line 481 lesson:f2aee65d656d",
-      "review": "knowledge/LESSONS.md line 481 at root ca36f3a"
+      "review": "knowledge/LESSONS.md line 481 at root 53f0b93"
     },
     "lesson:f2cad9f02bcb": {
       "kind": "lesson",
       "why": "lesson contains a home folder path",
       "label": "2026-12-02 [mahoyo] (oracles, worktree, t3) line 497 lesson:f2cad9f02bcb",
-      "review": "knowledge/LESSONS.md line 497 at root ca36f3a"
+      "review": "knowledge/LESSONS.md line 497 at root 53f0b93"
     }
   }
 }
