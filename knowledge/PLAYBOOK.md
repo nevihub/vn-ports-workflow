@@ -20,11 +20,12 @@ Subahibi's phase plan: `subahibi-port-kit\docs\03-SUBAHIBI-PLAN.md`.
 | **S6 Faster and smaller** | Asset transcode (WebP/AAC), per-scene streaming and prefetch, memory caps, fps cap, `?perf=1` readout. | budgets met on 4x CPU throttle and on the phone; no memory growth across scenes |
 | **S7 Live** | Split blocks for Cloudflare Pages, deploy script with smoke + shell byte checks. **Agents prepare; the user deploys** (or says "deploy" in chat). | the user's go; live smoke check passes |
 
-## Every stage, every session
-1. `npm run issue -- start --by "<agent> <worktree>" --model "<model>"` shows the stage (3-line goal), picks and claims the next ticket
-   (`goal` alone is the same 3 lines; `goal --full` the long report; `next --agent <you>` only to look ahead).
-2. Smallest correct change, a test for any non-trivial logic, the game's checks, then a local commit.
-3. `done`, `audit`, `learn` (one line if another port could use it), handoff top block.
+## Working through the stages
+Use the new-port skill for autonomous work. Follow TASKS.md for ticket handling and batch closure.
+The local objective covers S0–S6, automated S5 checks and S7 preparation. Physical acceptance stays
+separate. S7 publication requires explicit authorization and live verification, even at 100% local completion.
+The starter merge script covers typechecking and tests only. Add actual runtime, QA and route checks
+before accepting W2. At W5 prove packaging and boot first. Check the final combined tree once after closure.
 
 ## Proof freshness at stage gates
 A proof goes stale the moment its evidence stops matching the tree — which is exactly when a
