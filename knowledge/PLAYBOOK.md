@@ -4,8 +4,7 @@ For the reverse-engineering work inside S0-S2 (the binary, its archives, decoder
 `RE-PORT-PLAYBOOK.md` too; it keeps these stage IDs.
 
 The standard stages every VN port goes through. A new game's `docs/BACKLOG.md` timeline starts from these (the
-`npm run new-port` scaffold writes them), and an agent told "continue <game>" works the stage the board marks
-"you are here". Each stage ends at a printed exit gate - a command whose output proves it, never a feeling.
+`npm run new-port` scaffold writes them), but resume from the latest verified stage in the thread, handoff and Git. Each stage ends at a printed exit gate - a command whose output proves it, never a feeling.
 Details and the failures behind each rule: `LESSONS.md`; Saya's ladder of gates: `Saya no Uta\docs\WORKFLOW.md`;
 Subahibi's phase plan: `subahibi-port-kit\docs\03-SUBAHIBI-PLAN.md`.
 
@@ -21,11 +20,11 @@ Subahibi's phase plan: `subahibi-port-kit\docs\03-SUBAHIBI-PLAN.md`.
 | **S7 Live** | Split blocks for Cloudflare Pages, deploy script with smoke + shell byte checks. **Agents prepare; the user deploys** (or says "deploy" in chat). | the user's go; live smoke check passes |
 
 ## Working through the stages
-Use the new-port skill for autonomous work. Follow TASKS.md for ticket handling and batch closure.
+Use the new-port skill for autonomous work. Follow TASKS.md for solo work and optional parallel coordination.
 The local objective covers S0–S6, automated S5 checks and S7 preparation. Physical acceptance stays
 separate. S7 publication requires explicit authorization and live verification, even at 100% local completion.
 The starter merge script covers typechecking and tests only. Add actual runtime, QA and route checks
-before accepting W2. At W5 prove packaging and boot first. Check the final combined tree once after closure.
+before accepting W2. At W5 prove packaging and boot first. Check the final combined tree once after the focused proofs.
 
 ## Proof freshness at stage gates
 A proof goes stale the moment its evidence stops matching the tree — which is exactly when a
