@@ -3,8 +3,7 @@
 For the reverse-engineering work inside S0-S2 (the binary, its archives, decoders, the engine route) read
 `RE-PORT-PLAYBOOK.md` too; it keeps these stage IDs.
 
-The standard stages every VN port goes through. A new game's `docs/BACKLOG.md` timeline starts from these (the
-`npm run new-port` scaffold writes them), but resume from the latest verified stage in the thread, handoff and Git. Each stage ends at a printed exit gate - a command whose output proves it, never a feeling.
+Use the stages as acceptance criteria. Choose the next player-visible gap from verified evidence in the thread, handoff and Git. Each stage needs proof.
 Details and the failures behind each rule: `LESSONS.md`; Saya's ladder of gates: `Saya no Uta\docs\WORKFLOW.md`;
 Subahibi's phase plan: `subahibi-port-kit\docs\03-SUBAHIBI-PLAN.md`.
 
