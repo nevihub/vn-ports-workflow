@@ -31,7 +31,7 @@ the same headings and fill it as research lands. Never quote game text here.
   of the game) is engine-independent: `knowledge/templates/src/mobile/*`, `scripts/pwa.ts`.
 - **Content firewall** for each game: derive the forbidden text set from that game's own script strings (8-token
   shingles) and self-test on a planted fixture before the first commit (Saya `check-firewall.mjs`, Subahibi
-  `scripts/check-firewall.mjs`). Sakura relies on ignored V: folders and has no shingle firewall yet.
+  `scripts/check-firewall.mts`). Sakura relies on ignored V: folders and has no shingle firewall yet.
 - **Headless first:** every port got to "boots headless with a census of unknown opcodes/built-ins" before any
   browser work; candidate runs default to headless, and each locked check keeps its own launch settings (some run a
   headed browser). Running the original game on screen for reference frames follows the root `AGENTS.md` rule.

@@ -3,9 +3,7 @@
 For the reverse-engineering work inside S0-S2 (the binary, its archives, decoders, the engine route) read
 `RE-PORT-PLAYBOOK.md` too; it keeps these stage IDs.
 
-The standard stages every VN port goes through. A new game's `docs/BACKLOG.md` timeline starts from these (the
-`npm run new-port` scaffold writes them), and an agent told "continue <game>" works the stage the board marks
-"you are here". Each stage ends at a printed exit gate - a command whose output proves it, never a feeling.
+Use the stages as acceptance criteria. Choose the next player-visible gap from verified evidence in the thread, handoff and Git. Each stage needs proof.
 Details and the failures behind each rule: `LESSONS.md`; Saya's ladder of gates: `Saya no Uta\docs\WORKFLOW.md`;
 Subahibi's phase plan: `subahibi-port-kit\docs\03-SUBAHIBI-PLAN.md`.
 
@@ -15,16 +13,17 @@ Subahibi's phase plan: `subahibi-port-kit\docs\03-SUBAHIBI-PLAN.md`.
 | **S1 Safe repo + extraction** | Content firewall **before the first commit**; masked viewer (never print story text); archive reader with a counted listing; decode/decompile-all with the count asserted. Copy reusable pieces from `knowledge/templates/` (`TEMPLATES.md`). | `firewall` passes on a planted fixture; entries == header count; N/N scripts parse |
 | **S2 Boots headless** | Run the engine (open runtime or own VM) natively/headless to the title with an unknown-opcode / built-in census. Decide the route by measurement (existing runtime -> WASM, or own VM from an opcode spec). | title reached headless; census has 0 unknowns on the boot path; route recorded in `docs/DECISIONS.md` |
 | **S3 Pictures and words right** | Rendering, text, transitions, effects in the browser host; compare against frames the agent captures from the original game (see root `AGENTS.md`) and look at both; the user's screenshots are extra evidence, never the only check. | stamped browser proofs per surface; reference checkpoints agree |
-| **S4 Playable in a browser** (`Playable: yes`) | Live input, audio, saves, menus, choices, movies; first launch to every ending. Announce this milestone on its own. | per-route or per-scene runs reach every ending; save -> reload -> load continues the same route |
-| **S5 Phones and compatibility** | Mobile shell (touch bar, long press, held skip, safe areas, PWA), iOS audio/video unlock, Safari/WebKit quirks, low-memory tier. | the user's iPhone report (a `U` ticket); automated WebKit/mobile-viewport proofs |
+| **S4 Playable in a browser** (`Playable: yes`) | Live input, audio, saves, menus, choices, movies; first launch to every ending on desktop and iPhone. Announce this milestone on its own. | per-route or per-scene runs reach every ending; save -> reload -> load continues the same route |
+| **S5 Phones and compatibility** | Original UI with gestures, optional controls, safe areas and PWA, iOS audio/video unlock, Safari/WebKit quirks, low-memory tier. | iPhone Simulator Safari and Android checks, with physical iPhone acceptance separate |
 | **S6 Faster and smaller** | Asset transcode (WebP/AAC), per-scene streaming and prefetch, memory caps, fps cap, `?perf=1` readout. | budgets met on 4x CPU throttle and on the phone; no memory growth across scenes |
 | **S7 Live** | Split blocks for Cloudflare Pages, deploy script with smoke + shell byte checks. **Agents prepare; the user deploys** (or says "deploy" in chat). | the user's go; live smoke check passes |
 
-## Every stage, every session
-1. `npm run issue -- start --by "<agent> <worktree>" --model "<model>"` shows the stage (3-line goal), picks and claims the next ticket
-   (`goal` alone is the same 3 lines; `goal --full` the long report; `next --agent <you>` only to look ahead).
-2. Smallest correct change, a test for any non-trivial logic, the game's checks, then a local commit.
-3. `done`, `audit`, `learn` (one line if another port could use it), handoff top block.
+## Working through the stages
+Use the new-port skill for autonomous work. Follow TASKS.md for solo work and optional parallel coordination.
+The local objective covers S0–S6, automated S5 checks and S7 preparation. Physical acceptance stays
+separate. S7 publication requires explicit authorization and live verification, even at 100% local completion.
+The starter merge script covers typechecking and tests only. Add actual runtime, QA and route checks
+before accepting W2. At W5 prove packaging and boot first. Check the final combined tree once after the focused proofs.
 
 ## Proof freshness at stage gates
 A proof goes stale the moment its evidence stops matching the tree — which is exactly when a
